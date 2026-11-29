@@ -12,6 +12,7 @@ public record TodoResponse(
         String priority,
         List<String> tags,
         Boolean completed,
+        Integer position,
         Instant completedAt,
         Instant createdAt,
         Instant updatedAt

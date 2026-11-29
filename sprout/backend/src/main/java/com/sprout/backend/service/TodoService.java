@@ -21,6 +21,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.transaction.annotation.Transactional;
 
@@ -66,6 +68,8 @@ public class TodoService {
         return todoRepository.findByUserIdOrderByDueDateAscCreatedAtDesc(principal.getId()).stream()
                 .filter(t -> completed == null || completed.equals(t.getCompleted()))
                 .filter(t -> dueDate == null || dueDate.equals(t.getDueDate()))
+                .sorted(Comparator.comparingInt((Todo t) -> t.getPosition() != null ? t.getPosition() : 0)
+                        .thenComparing(Todo::getCreatedAt, Comparator.reverseOrder()))
                 .map(this::toResponse)
                 .toList();
     }
@@ -91,6 +95,29 @@ public class TodoService {
         todoRepository.delete(getOwned(principal.getId(), id));
     }
 
+    public void reorderTodos(UserPrincipal principal, List<Long> orderedIds) {
+        List<Todo> userTodos = todoRepository.findByUserId(principal.getId());
+        Map<Long, Todo> byId = userTodos.stream().collect(Collectors.toMap(Todo::getId, t -> t));
+
+        int pos = 0;
+        for (Long id : orderedIds) {
+            Todo todo = byId.remove(id);
+            if (todo != null) {
+                todo.setPosition(pos++);
+            }
+        }
+        // Keep any remaining todos (e.g. from other filters) after the explicitly ordered ones
+        List<Todo> remaining = byId.values().stream()
+                .sorted(Comparator.comparingInt((Todo t) -> t.getPosition() != null ? t.getPosition() : 0)
+                        .thenComparing(Todo::getCreatedAt, Comparator.reverseOrder()))
+                .toList();
+        for (Todo t : remaining) {
+            t.setPosition(pos++);
+        }
+
+        todoRepository.saveAll(userTodos);
+    }
+
     /**
      * Merged "today" view shown on the Dashboard:
      *   1. User's own tasks due today — sorted by priority (HIGH first) then created-at.
@@ -106,8 +133,9 @@ public class TodoService {
 
         // ── 1. Tasks ──────────────────────────────────────────────────────
         todoRepository.findByUserIdAndDueDate(userId, today).stream()
-                .sorted(Comparator.comparingInt((Todo t) -> priorityRank(t.getPriority()))
-                        .reversed().thenComparing(Todo::getCreatedAt))
+                .sorted(Comparator.comparingInt((Todo t) -> t.getPosition() != null ? t.getPosition() : 0)
+                        .thenComparing(Comparator.comparingInt((Todo t) -> priorityRank(t.getPriority())).reversed())
+                        .thenComparing(Todo::getCreatedAt))
                 .forEach(t -> items.add(taskRow(t)));
 
         // ── 2. Milestones + checklist items ───────────────────────────────
@@ -195,6 +223,7 @@ public class TodoService {
         return new TodoResponse(
                 t.getId(), t.getTitle(), t.getNotes(), t.getDueDate(),
                 t.getPriority().name(), tags, t.getCompleted(),
+                t.getPosition() != null ? t.getPosition() : 0,
                 t.getCompletedAt(), t.getCreatedAt(), t.getUpdatedAt());
     }
 }

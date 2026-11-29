@@ -131,4 +131,32 @@ public class ProjectController {
                 )
         );
     }
+
+    @PatchMapping("/{projectId}/milestones/reorder")
+    public ResponseEntity<ProjectResponse> reorderMilestones(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long projectId,
+            @Valid @RequestBody ReorderRequest request) {
+        return ResponseEntity.ok(projectService.reorderMilestones(principal, projectId, request.orderedIds()));
+    }
+
+    @PatchMapping("/{projectId}/milestones/{milestoneId}/items/reorder")
+    public ResponseEntity<ProjectResponse> reorderChecklistItems(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long projectId,
+            @PathVariable Long milestoneId,
+            @Valid @RequestBody ReorderRequest request) {
+        return ResponseEntity.ok(projectService.reorderChecklistItems(principal, projectId, milestoneId, request.orderedIds()));
+    }
+
+    @PatchMapping("/{projectId}/milestones/{milestoneId}/items/{itemId}/move")
+    public ResponseEntity<ProjectResponse> moveChecklistItem(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long projectId,
+            @PathVariable Long milestoneId,
+            @PathVariable Long itemId,
+            @Valid @RequestBody MoveChecklistItemRequest request) {
+        return ResponseEntity.ok(projectService.moveChecklistItem(
+                principal, projectId, milestoneId, itemId, request.toMilestoneId(), request.position()));
+    }
 }

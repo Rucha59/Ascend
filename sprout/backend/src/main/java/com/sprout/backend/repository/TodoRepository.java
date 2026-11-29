@@ -11,6 +11,8 @@ public interface TodoRepository extends JpaRepository<Todo, Long> {
 
     List<Todo> findByUserIdOrderByDueDateAscCreatedAtDesc(Long userId);
 
+    List<Todo> findByUserId(Long userId);
+
     List<Todo> findByUserIdAndDueDate(Long userId, LocalDate dueDate);
 
     Optional<Todo> findByIdAndUserId(Long id, Long userId);

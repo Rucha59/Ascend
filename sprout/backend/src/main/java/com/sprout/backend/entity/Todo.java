@@ -52,6 +52,10 @@ public class Todo {
     @Column(nullable = false)
     private Boolean completed = false;
 
+    @Builder.Default
+    @Column(columnDefinition = "integer default 0")
+    private Integer position = 0;
+
     private Instant completedAt;
 
     @Column(nullable = false, updatable = false)

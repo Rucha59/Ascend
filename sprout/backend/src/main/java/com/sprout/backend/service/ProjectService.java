@@ -11,7 +11,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 @Service
@@ -159,6 +162,98 @@ public class ProjectService {
         entityManager.flush();
         entityManager.clear();
 
+        return toResponse(getOwnedProject(principal.getId(), projectId));
+    }
+
+    public ProjectResponse reorderMilestones(UserPrincipal principal, Long projectId, List<Long> orderedIds) {
+        Project project = getOwnedProject(principal.getId(), projectId);
+        Map<Long, Milestone> byId = project.getMilestones().stream()
+                .collect(Collectors.toMap(Milestone::getId, m -> m));
+
+        int pos = 0;
+        for (Long id : orderedIds) {
+            Milestone m = byId.remove(id);
+            if (m != null) {
+                m.setPosition(pos++);
+            }
+        }
+        for (Milestone remaining : byId.values()) {
+            remaining.setPosition(pos++);
+        }
+
+        milestoneRepository.saveAll(project.getMilestones());
+        entityManager.flush();
+        entityManager.clear();
+        return toResponse(getOwnedProject(principal.getId(), projectId));
+    }
+
+    public ProjectResponse reorderChecklistItems(UserPrincipal principal, Long projectId, Long milestoneId, List<Long> orderedIds) {
+        getOwnedProject(principal.getId(), projectId);
+        Milestone milestone = getOwnedMilestone(projectId, milestoneId);
+        Map<Long, ChecklistItem> byId = milestone.getChecklistItems().stream()
+                .collect(Collectors.toMap(ChecklistItem::getId, i -> i));
+
+        int pos = 0;
+        for (Long id : orderedIds) {
+            ChecklistItem item = byId.remove(id);
+            if (item != null) {
+                item.setPosition(pos++);
+            }
+        }
+        for (ChecklistItem remaining : byId.values()) {
+            remaining.setPosition(pos++);
+        }
+
+        checklistItemRepository.saveAll(milestone.getChecklistItems());
+        entityManager.flush();
+        entityManager.clear();
+        return toResponse(getOwnedProject(principal.getId(), projectId));
+    }
+
+    public ProjectResponse moveChecklistItem(
+            UserPrincipal principal,
+            Long projectId,
+            Long fromMilestoneId,
+            Long itemId,
+            Long toMilestoneId,
+            Integer newPosition) {
+        getOwnedProject(principal.getId(), projectId);
+        Milestone fromMilestone = getOwnedMilestone(projectId, fromMilestoneId);
+        Milestone toMilestone = getOwnedMilestone(projectId, toMilestoneId);
+
+        ChecklistItem item = checklistItemRepository.findByIdAndMilestoneId(itemId, fromMilestoneId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Checklist item not found"));
+
+        if (fromMilestoneId.equals(toMilestoneId)) {
+            List<ChecklistItem> items = new ArrayList<>(fromMilestone.getChecklistItems());
+            items.removeIf(i -> i.getId().equals(itemId));
+            int targetIdx = newPosition != null ? Math.max(0, Math.min(newPosition, items.size())) : items.size();
+            items.add(targetIdx, item);
+            for (int i = 0; i < items.size(); i++) {
+                items.get(i).setPosition(i);
+            }
+            checklistItemRepository.saveAll(items);
+        } else {
+            List<ChecklistItem> fromItems = new ArrayList<>(fromMilestone.getChecklistItems());
+            fromItems.removeIf(i -> i.getId().equals(itemId));
+            for (int i = 0; i < fromItems.size(); i++) {
+                fromItems.get(i).setPosition(i);
+            }
+
+            item.setMilestone(toMilestone);
+            List<ChecklistItem> toItems = new ArrayList<>(toMilestone.getChecklistItems());
+            int targetIdx = newPosition != null ? Math.max(0, Math.min(newPosition, toItems.size())) : toItems.size();
+            toItems.add(targetIdx, item);
+            for (int i = 0; i < toItems.size(); i++) {
+                toItems.get(i).setPosition(i);
+            }
+
+            checklistItemRepository.saveAll(fromItems);
+            checklistItemRepository.saveAll(toItems);
+        }
+
+        entityManager.flush();
+        entityManager.clear();
         return toResponse(getOwnedProject(principal.getId(), projectId));
     }
 

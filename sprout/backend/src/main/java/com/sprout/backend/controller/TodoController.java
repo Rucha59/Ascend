@@ -2,6 +2,7 @@ package com.sprout.backend.controller;
 
 import com.sprout.backend.dto.request.CreateTodoRequest;
 import com.sprout.backend.dto.request.QuickCreateTodoRequest;
+import com.sprout.backend.dto.request.ReorderRequest;
 import com.sprout.backend.dto.request.UpdateTodoRequest;
 import com.sprout.backend.dto.response.TodayTodoItemResponse;
 import com.sprout.backend.dto.response.TodoResponse;
@@ -73,6 +74,13 @@ public class TodoController {
     public ResponseEntity<Void> delete(@AuthenticationPrincipal UserPrincipal principal,
                                        @PathVariable Long id) {
         todoService.delete(principal, id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/reorder")
+    public ResponseEntity<Void> reorder(@AuthenticationPrincipal UserPrincipal principal,
+                                        @Valid @RequestBody ReorderRequest request) {
+        todoService.reorderTodos(principal, request.orderedIds());
         return ResponseEntity.noContent().build();
     }
 
