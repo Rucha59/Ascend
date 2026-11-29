@@ -15,5 +15,7 @@ public interface TodoRepository extends JpaRepository<Todo, Long> {
 
     List<Todo> findByUserIdAndDueDate(Long userId, LocalDate dueDate);
 
+    List<Todo> findByUserIdAndCompletedFalseAndDueDateBefore(Long userId, LocalDate date);
+
     Optional<Todo> findByIdAndUserId(Long id, Long userId);
 }

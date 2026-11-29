@@ -239,6 +239,15 @@ function QuickAddTodo({ onAdded }) {
 
 /* ─── TodoRow — TASK / MILESTONE / CHECKLIST / CALENDAR ─── */
 function TodoRow({ item, onToggleTask, onToggleChecklist }) {
+    const isTaskRow = item.source !== "MILESTONE" && item.source !== "CHECKLIST" && item.source !== "CALENDAR";
+    const {
+        attributes,
+        listeners,
+        setNodeRef,
+        transform,
+        transition,
+        isDragging,
+    } = useSortable({ id: `task-${item.taskId || "static"}`, disabled: !isTaskRow || !item.taskId });
 
     /* MILESTONE — accent header, not toggleable */
     if (item.source === "MILESTONE") {
@@ -333,15 +342,6 @@ function TodoRow({ item, onToggleTask, onToggleChecklist }) {
     }
 
     /* TASK — default, toggleable & draggable */
-    const {
-        attributes,
-        listeners,
-        setNodeRef,
-        transform,
-        transition,
-        isDragging,
-    } = useSortable({ id: `task-${item.taskId}`, disabled: !item.taskId });
-
     return (
         <div
             ref={setNodeRef}
@@ -389,6 +389,15 @@ function TodoRow({ item, onToggleTask, onToggleChecklist }) {
             >
         {item.title}
       </span>
+
+            {!item.completed && item.dueDate && item.dueDate < new Date().toISOString().split("T")[0] && (
+                <span
+                    className="px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0"
+                    style={{ background: "#FF88AA22", color: "#D1467A" }}
+                >
+                    Overdue · {item.dueDate}
+                </span>
+            )}
 
             <TaskPriority priority={item.priority} />
         </div>
@@ -492,6 +501,11 @@ export default function Dashboard() {
         } catch { setError("Couldn't update that checklist item."); }
     };
 
+    const todoSensors = useSensors(
+        useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    );
+
     if (loading || !today) {
         return <div className="pt-6" style={{ color: "var(--text-muted)" }}>Loading dashboard…</div>;
     }
@@ -501,11 +515,6 @@ export default function Dashboard() {
     const milestoneBlock = todoItems.filter(i => i.source === "MILESTONE" || i.source === "CHECKLIST");
     const calRows        = todoItems.filter(i => i.source === "CALENDAR");
     const hasTodos       = taskRows.length > 0 || milestoneBlock.length > 0 || calRows.length > 0;
-
-    const todoSensors = useSensors(
-        useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-    );
 
     const handleTaskDragEnd = async ({ active, over }) => {
         if (!over || active.id === over.id) return;

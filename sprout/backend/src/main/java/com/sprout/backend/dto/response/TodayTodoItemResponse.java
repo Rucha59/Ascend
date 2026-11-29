@@ -1,5 +1,6 @@
 package com.sprout.backend.dto.response;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -23,5 +24,6 @@ public record TodayTodoItemResponse(
         String notes,       // TASK notes or CALENDAR location
         String time,        // CALENDAR only
         Boolean allDay,     // CALENDAR only
-        String projectName  // MILESTONE / CHECKLIST — shown as context label
+        String projectName, // MILESTONE / CHECKLIST — shown as context label
+        LocalDate dueDate   // TASK / MILESTONE
 ) {}

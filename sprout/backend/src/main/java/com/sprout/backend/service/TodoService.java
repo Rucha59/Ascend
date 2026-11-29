@@ -131,10 +131,15 @@ public class TodoService {
         Long userId = principal.getId();
         List<TodayTodoItemResponse> items = new ArrayList<>();
 
-        // ── 1. Tasks ──────────────────────────────────────────────────────
-        todoRepository.findByUserIdAndDueDate(userId, today).stream()
+        // ── 1. Tasks (due today + incomplete overdue tasks) ───────────────
+        List<Todo> todayAndOverdue = new ArrayList<>();
+        todayAndOverdue.addAll(todoRepository.findByUserIdAndCompletedFalseAndDueDateBefore(userId, today));
+        todayAndOverdue.addAll(todoRepository.findByUserIdAndDueDate(userId, today));
+
+        todayAndOverdue.stream()
                 .sorted(Comparator.comparingInt((Todo t) -> t.getPosition() != null ? t.getPosition() : 0)
                         .thenComparing(Comparator.comparingInt((Todo t) -> priorityRank(t.getPriority())).reversed())
+                        .thenComparing(Todo::getDueDate, Comparator.nullsLast(Comparator.naturalOrder()))
                         .thenComparing(Todo::getCreatedAt))
                 .forEach(t -> items.add(taskRow(t)));
 
@@ -149,7 +154,7 @@ public class TodoService {
                     "MILESTONE", null, null, m.getId(), null, projectId,
                     m.getName(), null, List.of(), false,
                     "Due today · " + projectName,
-                    null, null, projectName));
+                    null, null, projectName, m.getDueDate()));
 
             // One row per checklist item
             m.getChecklistItems().stream()
@@ -157,7 +162,7 @@ public class TodoService {
                     .forEach(item -> items.add(new TodayTodoItemResponse(
                             "CHECKLIST", null, null, m.getId(), item.getId(), projectId,
                             item.getTitle(), null, List.of(),
-                            item.getCompleted(), null, null, null, projectName)));
+                            item.getCompleted(), null, null, null, projectName, m.getDueDate())));
         }
 
         // ── 3. Calendar events ─────────────────────────────────────────────
@@ -166,7 +171,7 @@ public class TodoService {
                     items.add(new TodayTodoItemResponse(
                             "CALENDAR", null, ev.id(), null, null, null,
                             ev.title(), null, List.of(), false,
-                            ev.location(), ev.start(), ev.allDay(), null)));
+                            ev.location(), ev.start(), ev.allDay(), null, today)));
         } catch (ApiException ignored) {
             // Not connected — tasks and milestones still show.
         }
@@ -183,7 +188,7 @@ public class TodoService {
         return new TodayTodoItemResponse(
                 "TASK", t.getId(), null, null, null, null,
                 t.getTitle(), t.getPriority().name(), tags,
-                t.getCompleted(), t.getNotes(), null, null, null);
+                t.getCompleted(), t.getNotes(), null, null, null, t.getDueDate());
     }
 
     private int priorityRank(TodoPriority p) {
