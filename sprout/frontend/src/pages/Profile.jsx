@@ -53,7 +53,9 @@ function Modal({ title, description, children, onClose, wide = false }) {
           style={{
             position: "fixed", inset: 0, zIndex: 50,
             display: "flex", alignItems: "center", justifyContent: "center",
-            padding: 16, background: "rgba(10,14,22,0.55)",
+            padding: 16,
+            background: "rgba(0, 0, 0, 0.65)",
+            backdropFilter: "blur(4px)",
           }}
           onClick={onClose}
       >
@@ -61,23 +63,40 @@ function Modal({ title, description, children, onClose, wide = false }) {
             style={{
               width: "100%",
               maxWidth: wide ? 640 : 440,
-              background: "var(--surface-card)",
-              border: "1px solid var(--border)",
+              background: "var(--surface)",
+              color: "var(--text)",
+              border: "1.5px solid var(--border)",
               borderRadius: 20,
               padding: "24px 28px",
-              boxShadow: "0 20px 60px rgba(0,0,0,0.18)",
+              boxShadow: "0 24px 64px rgba(0, 0, 0, 0.45)",
             }}
             onClick={e => e.stopPropagation()}
         >
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, marginBottom: 20 }}>
             <div>
-              <h3 style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--text)" }}>{title}</h3>
+              <h3 style={{ fontSize: "1.15rem", fontWeight: 800, color: "var(--text)" }}>{title}</h3>
               {description && (
-                  <p style={{ fontSize: "0.85rem", color: "var(--text-muted)", marginTop: 6 }}>{description}</p>
+                  <p style={{ fontSize: "0.85rem", color: "var(--text-muted)", marginTop: 6, lineHeight: 1.45 }}>{description}</p>
               )}
             </div>
-            <button onClick={onClose} style={{ color: "var(--text-muted)", padding: 4, background: "none", border: "none", cursor: "pointer", flexShrink: 0 }}>
-              <X size={17} />
+            <button
+                type="button"
+                onClick={onClose}
+                style={{
+                  color: "var(--text-muted)",
+                  padding: 6,
+                  background: "var(--surface-2)",
+                  border: "1px solid var(--border)",
+                  borderRadius: 99,
+                  cursor: "pointer",
+                  flexShrink: 0,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+                aria-label="Close modal"
+            >
+              <X size={16} />
             </button>
           </div>
           {children}
@@ -91,8 +110,8 @@ function Section({ title, subtitle, children, action }) {
   return (
       <section
           style={{
-            background: "var(--surface-card)",
-            border: "1px solid var(--border-light)",
+            background: "var(--surface)",
+            border: "1px solid var(--border)",
             borderRadius: 16,
             padding: "24px",
           }}
@@ -136,23 +155,23 @@ function FieldRow({ icon: Icon, label, children }) {
 }
 
 // ─── Pill button ─────────────────────────────────────────────────────────────
-function Btn({ children, onClick, variant = "primary", disabled = false, small = false }) {
+function Btn({ children, onClick, variant = "primary", disabled = false, small = false, type = "button" }) {
   const styles = {
-    primary: { background: "var(--accent)", color: "#fff" },
+    primary: { background: "var(--accent)", color: "var(--accent-fg)", border: "1px solid transparent" },
     ghost:   { background: "var(--surface-2)", color: "var(--text)", border: "1px solid var(--border)" },
-    danger:  { background: "#FF88AA", color: "#3A1F16" },
+    danger:  { background: "var(--red)", color: "#fff", border: "1px solid transparent" },
   };
   return (
       <button
+          type={type}
           onClick={onClick}
           disabled={disabled}
           style={{
             ...styles[variant],
-            padding: small ? "6px 14px" : "9px 18px",
+            padding: small ? "7px 15px" : "9px 18px",
             borderRadius: 99,
             fontSize: small ? "0.78rem" : "0.85rem",
             fontWeight: 700,
-            border: "none",
             cursor: disabled ? "not-allowed" : "pointer",
             opacity: disabled ? 0.5 : 1,
             whiteSpace: "nowrap",
@@ -185,6 +204,7 @@ function StatTile({ label, value, wide = false }) {
 function ThemePill({ active, label, onClick }) {
   return (
       <button
+          type="button"
           onClick={onClick}
           style={{
             padding: "7px 16px",
@@ -192,7 +212,7 @@ function ThemePill({ active, label, onClick }) {
             fontSize: "0.82rem",
             fontWeight: active ? 700 : 500,
             background: active ? "var(--accent)" : "var(--surface-2)",
-            color: active ? "#fff" : "var(--text)",
+            color: active ? "var(--accent-fg)" : "var(--text)",
             border: `1px solid ${active ? "transparent" : "var(--border)"}`,
             cursor: "pointer",
             position: "relative",
@@ -206,7 +226,7 @@ function ThemePill({ active, label, onClick }) {
                   width: 8, height: 8,
                   borderRadius: "50%",
                   background: "var(--accent)",
-                  border: "2px solid var(--surface-card)",
+                  border: "2px solid var(--surface)",
                 }}
             />
         )}
@@ -218,12 +238,23 @@ function ThemePill({ active, label, onClick }) {
 // ─── Confirmation block inside restart modal ──────────────────────────────────
 function RestartOption({ title, description, confirmLabel, onConfirm, danger }) {
   return (
-      <div style={{ background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 12, padding: 16, display: "grid", gap: 12 }}>
+      <div
+          style={{
+            background: danger ? "color-mix(in srgb, var(--red) 10%, var(--surface-2))" : "var(--surface-2)",
+            border: danger ? "1.5px solid var(--red)" : "1px solid var(--border)",
+            borderRadius: 12,
+            padding: 16,
+            display: "grid",
+            gap: 12,
+          }}
+      >
         <div>
-          <p style={{ fontWeight: 700, color: "var(--text)", fontSize: "0.92rem" }}>{title}</p>
-          <p style={{ fontSize: "0.82rem", color: "var(--text-muted)", marginTop: 5 }}>{description}</p>
+          <p style={{ fontWeight: 700, color: danger ? "var(--red)" : "var(--text)", fontSize: "0.95rem" }}>{title}</p>
+          <p style={{ fontSize: "0.82rem", color: "var(--text-muted)", marginTop: 5, lineHeight: 1.45 }}>{description}</p>
         </div>
-        <Btn variant={danger ? "danger" : "primary"} small onClick={onConfirm}>{confirmLabel}</Btn>
+        <div>
+          <Btn variant={danger ? "danger" : "primary"} small onClick={onConfirm}>{confirmLabel}</Btn>
+        </div>
       </div>
   );
 }
@@ -248,11 +279,15 @@ export default function Profile() {
   const [selectedDays, setSelectedDays] = useState(user?.challengeDays || 75);
   const [customDaysVal, setCustomDaysVal] = useState("");
   const [isCustomDuration, setIsCustomDuration] = useState(false);
-  const [passwordModal, setPasswordModal] = useState(false);
   const [deleteModal, setDeleteModal] = useState(false);
   const [deleteInput, setDeleteInput] = useState("");
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  /* Dummy password modal state commented out until backend endpoint exists
+  const [passwordModal, setPasswordModal] = useState(false);
   const [passwordForm, setPasswordForm] = useState({ current: "", next: "", confirm: "" });
   const [pwError, setPwError] = useState("");
+  */
 
   // Keep form in sync if user object changes
   useEffect(() => {
@@ -320,11 +355,21 @@ export default function Profile() {
     setPasswordForm({ current: "", next: "", confirm: "" });
   };
 
-  const handleDeleteAccount = () => {
-    // Placeholder — wire to DELETE /api/users/me when the backend endpoint is added
-    setStatusMsg("Delete account requires a backend endpoint. The confirmation flow is in place.");
-    setDeleteModal(false);
-    setDeleteInput("");
+  const handleDeleteAccount = async () => {
+    if (deleteInput !== "DELETE" || deletingAccount) return;
+    setDeletingAccount(true);
+    setDeleteError("");
+    try {
+      await api.delete("/users/me");
+      setDeleteModal(false);
+      setDeleteInput("");
+      logout();
+      navigate("/login");
+    } catch (err) {
+      setDeleteError(err.response?.data?.message || "Couldn't delete account right now. Please try again.");
+    } finally {
+      setDeletingAccount(false);
+    }
   };
 
   const handleRestart = async (mode) => {
@@ -396,7 +441,7 @@ export default function Profile() {
         </div>
 
         {statusMsg && (
-            <div style={{ padding: "10px 14px", borderRadius: 10, fontSize: "0.85rem", background: "var(--accent-light)", color: "var(--accent)" }}>
+            <div style={{ padding: "10px 14px", borderRadius: 10, fontSize: "0.85rem", background: "var(--surface-2)", border: "1px solid var(--accent)", color: "var(--accent)" }}>
               {statusMsg}
             </div>
         )}
@@ -461,7 +506,7 @@ export default function Profile() {
                 />
               </div>
 
-              {/* Timezone */}
+              {/* Timezone (commented out — not wired to scheduling)
               <div style={{ display: "grid", gap: 5 }}>
                 <label className="asc-caps" style={{ color: "var(--text-muted)", fontSize: "0.67rem" }}>Timezone</label>
                 <input
@@ -471,9 +516,10 @@ export default function Profile() {
                     style={inputStyle}
                 />
               </div>
+              */}
 
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <Btn small>Save changes</Btn>
+                <Btn small type="submit">Save changes</Btn>
                 {saved && <span style={{ fontSize: "0.82rem", color: "var(--green)" }}>Saved ✓</span>}
               </div>
             </form>
@@ -515,61 +561,14 @@ export default function Profile() {
           </Section>
         </div>
 
-        {/* ── Achievements ── */}
+        {/* ── Achievements (commented out) ──
         <Section title="Achievements" subtitle="Unlock these by staying consistent.">
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 10 }}>
-            {ACHIEVEMENTS.map(({ id, title, description, icon: Icon }) => {
-              const isUnlocked = unlocked[id];
-              return (
-                  <div
-                      key={id}
-                      style={{
-                        display: "flex",
-                        gap: 12,
-                        padding: "14px",
-                        borderRadius: 12,
-                        border: "1px solid var(--border)",
-                        background: isUnlocked
-                            ? "linear-gradient(160deg, var(--surface-2), var(--surface-card))"
-                            : "var(--surface-2)",
-                        opacity: isUnlocked ? 1 : 0.75,
-                      }}
-                  >
-                    <div style={{
-                      width: 40, height: 40, borderRadius: 12, flexShrink: 0,
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                      background: isUnlocked ? "var(--green-bg)" : "var(--surface-card)",
-                      border: "1px solid var(--border)",
-                    }}>
-                      {isUnlocked
-                          ? <Icon size={17} color="var(--green)" />
-                          : <Lock size={15} color="var(--text-faint)" />}
-                    </div>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                        <p style={{ fontWeight: 700, fontSize: "0.85rem", color: "var(--text)" }}>{title}</p>
-                        <span style={{
-                          fontSize: "0.62rem",
-                          textTransform: "uppercase",
-                          letterSpacing: "0.14em",
-                          padding: "2px 7px",
-                          borderRadius: 99,
-                          background: isUnlocked ? "var(--green-bg)" : "var(--surface-card)",
-                          color: isUnlocked ? "var(--green)" : "var(--text-faint)",
-                        }}>
-                      {isUnlocked ? "Unlocked" : "Locked"}
-                    </span>
-                      </div>
-                      <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: 4 }}>{description}</p>
-                    </div>
-                  </div>
-              );
-            })}
-          </div>
+          ...
         </Section>
+        */}
 
-        {/* ── Row 3: Appearance + Connected Accounts ── */}
-        <div style={{ display: "grid", gap: 20, gridTemplateColumns: "1fr 1fr" }}>
+        {/* ── Row 3: Appearance (Connected Accounts commented out) ── */}
+        <div style={{ display: "grid", gap: 20, gridTemplateColumns: "1fr" }}>
 
           <Section title="Appearance" subtitle="Pick a theme that feels right.">
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -585,8 +584,8 @@ export default function Profile() {
             {/* Live preview swatch */}
             <div style={{ marginTop: 16, padding: "12px 16px", borderRadius: 12, background: "var(--surface-2)", border: "1px solid var(--border)", display: "flex", alignItems: "center", gap: 12 }}>
               <div style={{ display: "flex", gap: 6 }}>
-                {["--accent", "--green", "--purple", "--text"].map(v => (
-                    <div key={v} style={{ width: 18, height: 18, borderRadius: "50%", background: `var(${v})`, border: "1px solid var(--border-light)" }} />
+                {["--accent", "--green", "--blue", "--text"].map(v => (
+                    <div key={v} style={{ width: 18, height: 18, borderRadius: "50%", background: `var(${v})`, border: "1px solid var(--border)" }} />
                 ))}
               </div>
               <p style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>
@@ -595,75 +594,25 @@ export default function Profile() {
             </div>
           </Section>
 
-          <Section
-              title="Connected Accounts"
-              action={
-                calendarLoading ? null : calendarStatus?.connected ? (
-                    <Btn small variant="ghost" onClick={handleDisconnectCalendar}>Disconnect</Btn>
-                ) : (
-                    <Btn small onClick={handleConnectCalendar}>Connect</Btn>
-                )
-              }
-          >
-            <div style={{ padding: "14px 16px", borderRadius: 12, border: "1px solid var(--border)", background: "var(--surface-2)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
-              <div>
-                <p style={{ fontWeight: 700, fontSize: "0.88rem", color: "var(--text)" }}>Google Calendar</p>
-                <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: 4 }}>
-                  {calendarLoading
-                      ? "Checking connection…"
-                      : calendarStatus?.connected
-                          ? "Connected and syncing today's events."
-                          : "Not connected. Events won't appear on the Dashboard."}
-                </p>
-              </div>
-              <span style={{
-                fontSize: "0.7rem",
-                fontWeight: 600,
-                textTransform: "uppercase",
-                letterSpacing: "0.1em",
-                padding: "4px 10px",
-                borderRadius: 99,
-                background: calendarStatus?.connected ? "var(--green-bg)" : "var(--surface-card)",
-                color: calendarStatus?.connected ? "var(--green)" : "var(--text-faint)",
-                flexShrink: 0,
-              }}>
-              {calendarStatus?.connected ? "Live" : "Off"}
-            </span>
-            </div>
-
-            {/* Placeholder for future integrations */}
-            <div style={{ marginTop: 10, padding: "14px 16px", borderRadius: 12, border: "1px dashed var(--border)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, opacity: 0.5 }}>
-              <div>
-                <p style={{ fontWeight: 700, fontSize: "0.88rem", color: "var(--text)" }}>Outlook Calendar</p>
-                <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: 4 }}>Coming soon.</p>
-              </div>
-              <span style={{ fontSize: "0.7rem", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em", padding: "4px 10px", borderRadius: 99, background: "var(--surface-card)", color: "var(--text-faint)" }}>
-              Soon
-            </span>
-            </div>
+          {/* Connected Accounts (commented out)
+          <Section title="Connected Accounts" ...>
+            ...
           </Section>
+          */}
 
         </div>
 
         {/* ── Account actions ── */}
-        <Section title="Account" subtitle="Manage your login credentials and account data.">
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
-            <button
-                onClick={() => setPasswordModal(true)}
-                style={{
-                  padding: "16px",
-                  borderRadius: 12,
-                  background: "var(--surface-2)",
-                  border: "1px solid var(--border)",
-                  cursor: "pointer",
-                  textAlign: "left",
-                }}
-            >
-              <p style={{ fontWeight: 700, fontSize: "0.88rem", color: "var(--text)" }}>Change Password</p>
-              <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: 5 }}>Update your login credentials.</p>
+        <Section title="Account" subtitle="Manage your session and account data.">
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 10 }}>
+            {/* Change Password (commented out — no backend endpoint yet)
+            <button onClick={() => setPasswordModal(true)} ...>
+              <p>Change Password</p>
             </button>
+            */}
 
             <button
+                type="button"
                 onClick={handleLogout}
                 style={{
                   padding: "16px",
@@ -681,17 +630,18 @@ export default function Profile() {
             </button>
 
             <button
-                onClick={() => setDeleteModal(true)}
+                type="button"
+                onClick={() => { setDeleteError(""); setDeleteModal(true); }}
                 style={{
                   padding: "16px",
                   borderRadius: 12,
-                  background: "#FF88AA18",
-                  border: "1px solid #FF88AA55",
+                  background: "color-mix(in srgb, var(--red) 12%, var(--surface-2))",
+                  border: "1px solid var(--red)",
                   cursor: "pointer",
                   textAlign: "left",
                 }}
             >
-              <p style={{ fontWeight: 700, fontSize: "0.88rem", color: "#C0396A" }}>Delete Account</p>
+              <p style={{ fontWeight: 700, fontSize: "0.88rem", color: "var(--red)" }}>Delete Account</p>
               <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: 5 }}>Permanently remove your data.</p>
             </button>
           </div>
@@ -724,8 +674,8 @@ export default function Profile() {
                             style={{
                               padding: "12px 14px",
                               borderRadius: 12,
-                              border: isSelected ? "2px solid #C85C22" : "1px solid var(--border)",
-                              background: isSelected ? "rgba(200,92,34,0.08)" : "var(--surface-2)",
+                              border: isSelected ? "2px solid var(--accent)" : "1px solid var(--border)",
+                              background: isSelected ? "color-mix(in srgb, var(--accent) 12%, var(--surface-2))" : "var(--surface-2)",
                               display: "flex",
                               alignItems: "center",
                               justifyContent: "space-between",
@@ -736,7 +686,7 @@ export default function Profile() {
                             }}
                         >
                           <span>{label}</span>
-                          {isSelected && <span style={{ color: "#C85C22", fontWeight: 800 }}>✓</span>}
+                          {isSelected && <span style={{ color: "var(--accent)", fontWeight: 800 }}>✓</span>}
                         </div>
                     );
                   })}
@@ -746,8 +696,8 @@ export default function Profile() {
                       style={{
                         padding: "12px 14px",
                         borderRadius: 12,
-                        border: isCustomDuration ? "2px solid #C85C22" : "1px solid var(--border)",
-                        background: isCustomDuration ? "rgba(200,92,34,0.08)" : "var(--surface-2)",
+                        border: isCustomDuration ? "2px solid var(--accent)" : "1px solid var(--border)",
+                        background: isCustomDuration ? "color-mix(in srgb, var(--accent) 12%, var(--surface-2))" : "var(--surface-2)",
                         cursor: "pointer",
                       }}
                   >
@@ -755,7 +705,7 @@ export default function Profile() {
                       <span style={{ fontWeight: isCustomDuration ? 700 : 500, color: "var(--text)", fontSize: "0.9rem" }}>
                         Custom number of days
                       </span>
-                      {isCustomDuration && <span style={{ color: "#C85C22", fontWeight: 800 }}>✓</span>}
+                      {isCustomDuration && <span style={{ color: "var(--accent)", fontWeight: 800 }}>✓</span>}
                     </div>
                     {isCustomDuration && (
                         <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 8 }}>
@@ -773,7 +723,7 @@ export default function Profile() {
                                 padding: "7px 11px",
                                 borderRadius: 8,
                                 border: "1px solid var(--border)",
-                                background: "var(--surface-card)",
+                                background: "var(--surface)",
                                 color: "var(--text)",
                                 fontSize: "0.9rem",
                                 outline: "none",
@@ -819,64 +769,51 @@ export default function Profile() {
             </Modal>
         )}
 
-        {/* Change password */}
+        {/* Change password (commented out — no backend endpoint yet)
         {passwordModal && (
-            <Modal
-                title="Change password"
-                description="Choose a strong password with at least 8 characters."
-                onClose={() => { setPasswordModal(false); setPwError(""); }}
-            >
-              <form onSubmit={handlePasswordChange} style={{ display: "grid", gap: 10 }}>
-                {pwError && (
-                    <p style={{ fontSize: "0.82rem", color: "#DC2626", padding: "8px 12px", background: "#FEE2E2", borderRadius: 8 }}>
-                      {pwError}
-                    </p>
-                )}
-                {[
-                  ["current", "Current password"],
-                  ["next", "New password"],
-                  ["confirm", "Confirm new password"],
-                ].map(([k, placeholder]) => (
-                    <input
-                        key={k}
-                        type="password"
-                        placeholder={placeholder}
-                        value={passwordForm[k]}
-                        onChange={e => setPasswordForm({ ...passwordForm, [k]: e.target.value })}
-                        style={inputStyle}
-                    />
-                ))}
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 4 }}>
-                  <Btn variant="ghost" small onClick={() => { setPasswordModal(false); setPwError(""); }}>Cancel</Btn>
-                  <Btn small>Update password</Btn>
-                </div>
-              </form>
-            </Modal>
+          ...
         )}
+        */}
 
         {/* Delete account */}
         {deleteModal && (
             <Modal
                 title="Delete account"
                 description='This action is permanent and cannot be undone. Type DELETE to continue.'
-                onClose={() => { setDeleteModal(false); setDeleteInput(""); }}
+                onClose={() => { setDeleteModal(false); setDeleteInput(""); setDeleteError(""); }}
             >
-              <div style={{ display: "grid", gap: 12 }}>
-                <div style={{ padding: "12px 14px", borderRadius: 10, background: "#FF88AA18", border: "1px solid #FF88AA55" }}>
-                  <p style={{ fontSize: "0.82rem", color: "#C0396A" }}>
-                    Deleting your account removes your profile and all associated data from Ascend. This cannot be reversed.
+              <div style={{ display: "grid", gap: 14 }}>
+                <div
+                    style={{
+                      padding: "12px 14px",
+                      borderRadius: 12,
+                      background: "color-mix(in srgb, var(--red) 14%, var(--surface-2))",
+                      border: "1.5px solid var(--red)",
+                    }}
+                >
+                  <p style={{ fontSize: "0.84rem", fontWeight: 600, color: "var(--red)", lineHeight: 1.45 }}>
+                    Deleting your account permanently removes your profile, habits, journal entries, projects, and tasks from Ascend. This cannot be reversed.
                   </p>
                 </div>
+                {deleteError && (
+                    <p style={{ fontSize: "0.82rem", color: "var(--red)", fontWeight: 600 }}>{deleteError}</p>
+                )}
                 <input
                     value={deleteInput}
                     onChange={e => setDeleteInput(e.target.value)}
                     placeholder="Type DELETE"
                     style={inputStyle}
+                    autoFocus
                 />
                 <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-                  <Btn variant="ghost" small onClick={() => { setDeleteModal(false); setDeleteInput(""); }}>Cancel</Btn>
-                  <Btn variant="danger" small disabled={deleteInput !== "DELETE"} onClick={handleDeleteAccount}>
-                    Delete account
+                  <Btn variant="ghost" small onClick={() => { setDeleteModal(false); setDeleteInput(""); setDeleteError(""); }}>Cancel</Btn>
+                  <Btn
+                      variant="danger"
+                      small
+                      disabled={deleteInput !== "DELETE" || deletingAccount}
+                      onClick={handleDeleteAccount}
+                  >
+                    {deletingAccount ? "Deleting..." : "Delete account"}
                   </Btn>
                 </div>
               </div>

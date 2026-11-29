@@ -35,4 +35,10 @@ public class UserController {
             @RequestBody(required = false) ResetChallengeRequest request) {
         return ResponseEntity.ok(userService.resetChallenge(principal, request));
     }
+
+    @DeleteMapping("/me")
+    public ResponseEntity<Void> deleteMe(@AuthenticationPrincipal UserPrincipal principal) {
+        userService.deleteAccount(principal);
+        return ResponseEntity.noContent().build();
+    }
 }
