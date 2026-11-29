@@ -16,6 +16,8 @@ export const toggleTodo = (id) => api.patch(`/todos/${id}/toggle`).then((r) => r
 
 export const deleteTodo = (id) => api.delete(`/todos/${id}`);
 
+export const reorderTodos = (orderedIds) => api.patch("/todos/reorder", { orderedIds });
+
 /** Toggle a checklist item from the today view. projectId is needed for ownership validation. */
 export const toggleChecklistItem = (projectId, milestoneId, itemId) =>
     api.patch(`/todos/checklist/${projectId}/${milestoneId}/${itemId}/toggle`);

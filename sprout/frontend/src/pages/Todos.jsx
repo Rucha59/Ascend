@@ -1,6 +1,23 @@
 import { useEffect, useState } from "react";
-import { Plus, Trash2, Pencil, X, Check } from "lucide-react";
-import { listTodos, createTodo, updateTodo, toggleTodo, deleteTodo } from "../api/todos";
+import { Plus, Trash2, Pencil, X, Check, GripVertical } from "lucide-react";
+import {
+    DndContext,
+    PointerSensor,
+    KeyboardSensor,
+    closestCenter,
+    useSensor,
+    useSensors,
+} from "@dnd-kit/core";
+import {
+    SortableContext,
+    arrayMove,
+    sortableKeyboardCoordinates,
+    useSortable,
+    verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { listTodos, createTodo, updateTodo, toggleTodo, deleteTodo, reorderTodos } from "../api/todos";
+
 
 const PRIORITIES = [
     { id: "LOW", label: "Low", color: "#8FBE7A" },
@@ -12,6 +29,31 @@ const priorityColor = (p) => PRIORITIES.find((x) => x.id === p)?.color || "var(-
 const EMPTY_FORM = { title: "", notes: "", dueDate: "", priority: "MEDIUM", tagsText: "" };
 const toTags = (text) => text.split(",").map((t) => t.trim()).filter(Boolean);
 
+function SortableTodoCard({ id, isEditing, children }) {
+    const {
+        attributes,
+        listeners,
+        setNodeRef,
+        transform,
+        transition,
+        isDragging,
+    } = useSortable({ id, disabled: isEditing });
+
+    const style = {
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.5 : 1,
+        background: "var(--surface)",
+        border: "1px solid var(--border)",
+    };
+
+    return (
+        <div ref={setNodeRef} style={style} className="rounded-2xl p-3.5 group">
+            {children({ attributes, listeners })}
+        </div>
+    );
+}
+
 export default function Todos() {
     const [todos, setTodos] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -22,6 +64,27 @@ export default function Todos() {
     const [editingId, setEditingId] = useState(null);
     const [editForm, setEditForm] = useState(EMPTY_FORM);
     const [showCreateForm, setShowCreateForm] = useState(false);
+
+    const sensors = useSensors(
+        useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    );
+
+    const handleDragEnd = async ({ active, over }) => {
+        if (!over || active.id === over.id) return;
+        const oldIndex = todos.findIndex((t) => t.id === active.id);
+        const newIndex = todos.findIndex((t) => t.id === over.id);
+        if (oldIndex === -1 || newIndex === -1) return;
+
+        const reordered = arrayMove(todos, oldIndex, newIndex);
+        setTodos(reordered);
+        try {
+            await reorderTodos(reordered.map((t) => t.id));
+        } catch {
+            setError("Couldn't save the new task order.");
+            load();
+        }
+    };
     const load = () => {
         setLoading(true);
         const params = filter === "all" ? {} : { completed: filter === "done" };
@@ -246,105 +309,121 @@ export default function Todos() {
             ) : todos.length === 0 ? (
                 <p style={{ color: "var(--text-muted)" }}>Nothing here yet.</p>
             ) : (
-                <div className="grid gap-2">
-                    {todos.map((t) => {
-                        const isEditing = editingId === t.id;
-                        return (
-                            <div key={t.id} className="rounded-2xl p-3.5" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
-                                {isEditing ? (
-                                    <div className="grid gap-2">
-                                        <input
-                                            value={editForm.title}
-                                            onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
-                                            className="px-3 py-2 rounded-lg text-sm outline-none"
-                                            style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
-                                        />
-                                        <textarea
-                                            rows={2}
-                                            value={editForm.notes}
-                                            onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
-                                            className="px-3 py-2 rounded-lg text-sm outline-none resize-none"
-                                            style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
-                                        />
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <input
-                                                type="date"
-                                                value={editForm.dueDate}
-                                                onChange={(e) => setEditForm({ ...editForm, dueDate: e.target.value })}
-                                                className="px-3 py-2 rounded-lg text-sm outline-none"
-                                                style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
-                                            />
-                                            <select
-                                                value={editForm.priority}
-                                                onChange={(e) => setEditForm({ ...editForm, priority: e.target.value })}
-                                                className="px-3 py-2 rounded-lg text-sm outline-none"
-                                                style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
-                                            >
-                                                {PRIORITIES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-                                            </select>
-                                            <input
-                                                placeholder="Tags, comma separated"
-                                                value={editForm.tagsText}
-                                                onChange={(e) => setEditForm({ ...editForm, tagsText: e.target.value })}
-                                                className="flex-1 min-w-[140px] px-3 py-2 rounded-lg text-sm outline-none"
-                                                style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
-                                            />
-                                            <div className="flex items-center gap-1.5 ml-auto">
-                                                <button type="button" onClick={() => submitEdit(t.id)} className="p-1.5 rounded-lg" style={{ background: "#8FBE7A22" }} aria-label="Save">
-                                                    <Check size={15} color="#8FBE7A" />
-                                                </button>
-                                                <button type="button" onClick={() => setEditingId(null)} className="p-1.5 rounded-lg" style={{ background: "var(--surface-2)" }} aria-label="Cancel">
-                                                    <X size={15} style={{ color: "var(--text-muted)" }} />
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <div className="flex items-start gap-3">
-                                        <button type="button" onClick={() => handleToggle(t.id)} className="mt-0.5 shrink-0" aria-label="Toggle complete">
-                                            <div
-                                                className="w-5 h-5 rounded-md flex items-center justify-center"
-                                                style={{ border: `2px solid ${t.completed ? "#8FBE7A" : "var(--border)"}`, background: t.completed ? "#8FBE7A" : "transparent" }}
-                                            >
-                                                {t.completed && <Check size={13} color="#fff" />}
-                                            </div>
-                                        </button>
-                                        <div className="flex-1 min-w-0">
-                                            <p
-                                                className="text-sm font-medium"
-                                                style={{ color: t.completed ? "var(--text-muted)" : "var(--text)", textDecoration: t.completed ? "line-through" : "none" }}
-                                            >
-                                                {t.title}
-                                            </p>
-                                            {t.notes && <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>{t.notes}</p>}
-                                            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                        <span className="text-[11px] px-2 py-0.5 rounded-md font-medium" style={{ color: priorityColor(t.priority), background: priorityColor(t.priority) + "1a" }}>
-                          {t.priority}
-                        </span>
-                                                {t.dueDate && (
-                                                    <span className="text-[11px] px-2 py-0.5 rounded-md" style={{ color: "var(--text-muted)", background: "var(--surface-2)" }}>
-                            Due {t.dueDate}
-                          </span>
-                                                )}
-                                                {(t.tags || []).map((tag) => (
-                                                    <span key={tag} className="text-[11px] px-2 py-0.5 rounded-md" style={{ color: "var(--text-muted)", background: "var(--surface-2)" }}>
-                            #{tag}
-                          </span>
-                                                ))}
-                                            </div>
-                                        </div>
-                                        <button type="button" onClick={() => startEdit(t)} className="p-1.5 rounded-lg shrink-0" style={{ color: "var(--text-muted)" }} aria-label="Edit">
-                                            <Pencil size={15} />
-                                        </button>
-                                        <button type="button" onClick={() => remove(t.id)} className="p-1.5 rounded-lg shrink-0" style={{ color: "#FF88AA" }} aria-label="Delete">
-                                            <Trash2 size={15} />
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        );
-                    })}
-                </div>
+                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                    <SortableContext items={todos.map((t) => t.id)} strategy={verticalListSortingStrategy}>
+                        <div className="grid gap-2">
+                            {todos.map((t) => {
+                                const isEditing = editingId === t.id;
+                                return (
+                                    <SortableTodoCard key={t.id} id={t.id} isEditing={isEditing}>
+                                        {({ attributes, listeners }) =>
+                                            isEditing ? (
+                                                <div className="grid gap-2">
+                                                    <input
+                                                        value={editForm.title}
+                                                        onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+                                                        className="px-3 py-2 rounded-lg text-sm outline-none"
+                                                        style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
+                                                    />
+                                                    <textarea
+                                                        rows={2}
+                                                        value={editForm.notes}
+                                                        onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
+                                                        className="px-3 py-2 rounded-lg text-sm outline-none resize-none"
+                                                        style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
+                                                    />
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        <input
+                                                            type="date"
+                                                            value={editForm.dueDate}
+                                                            onChange={(e) => setEditForm({ ...editForm, dueDate: e.target.value })}
+                                                            className="px-3 py-2 rounded-lg text-sm outline-none"
+                                                            style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
+                                                        />
+                                                        <select
+                                                            value={editForm.priority}
+                                                            onChange={(e) => setEditForm({ ...editForm, priority: e.target.value })}
+                                                            className="px-3 py-2 rounded-lg text-sm outline-none"
+                                                            style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
+                                                        >
+                                                            {PRIORITIES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+                                                        </select>
+                                                        <input
+                                                            placeholder="Tags, comma separated"
+                                                            value={editForm.tagsText}
+                                                            onChange={(e) => setEditForm({ ...editForm, tagsText: e.target.value })}
+                                                            className="flex-1 min-w-[140px] px-3 py-2 rounded-lg text-sm outline-none"
+                                                            style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
+                                                        />
+                                                        <div className="flex items-center gap-1.5 ml-auto">
+                                                            <button type="button" onClick={() => submitEdit(t.id)} className="p-1.5 rounded-lg" style={{ background: "#8FBE7A22" }} aria-label="Save">
+                                                                <Check size={15} color="#8FBE7A" />
+                                                            </button>
+                                                            <button type="button" onClick={() => setEditingId(null)} className="p-1.5 rounded-lg" style={{ background: "var(--surface-2)" }} aria-label="Cancel">
+                                                                <X size={15} style={{ color: "var(--text-muted)" }} />
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <div className="flex items-start gap-2.5">
+                                                    <button
+                                                        type="button"
+                                                        {...attributes}
+                                                        {...listeners}
+                                                        className="mt-0.5 p-0.5 rounded cursor-grab active:cursor-grabbing opacity-40 group-hover:opacity-100 transition-opacity shrink-0 touch-none"
+                                                        style={{ color: "var(--text-muted)" }}
+                                                        aria-label="Drag task"
+                                                    >
+                                                        <GripVertical size={15} />
+                                                    </button>
+                                                    <button type="button" onClick={() => handleToggle(t.id)} className="mt-0.5 shrink-0" aria-label="Toggle complete">
+                                                        <div
+                                                            className="w-5 h-5 rounded-md flex items-center justify-center"
+                                                            style={{ border: `2px solid ${t.completed ? "#8FBE7A" : "var(--border)"}`, background: t.completed ? "#8FBE7A" : "transparent" }}
+                                                        >
+                                                            {t.completed && <Check size={13} color="#fff" />}
+                                                        </div>
+                                                    </button>
+                                                    <div className="flex-1 min-w-0">
+                                                        <p
+                                                            className="text-sm font-medium"
+                                                            style={{ color: t.completed ? "var(--text-muted)" : "var(--text)", textDecoration: t.completed ? "line-through" : "none" }}
+                                                        >
+                                                            {t.title}
+                                                        </p>
+                                                        {t.notes && <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>{t.notes}</p>}
+                                                        <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                                            <span className="text-[11px] px-2 py-0.5 rounded-md font-medium" style={{ color: priorityColor(t.priority), background: priorityColor(t.priority) + "1a" }}>
+                                                                {t.priority}
+                                                            </span>
+                                                            {t.dueDate && (
+                                                                <span className="text-[11px] px-2 py-0.5 rounded-md" style={{ color: "var(--text-muted)", background: "var(--surface-2)" }}>
+                                                                    Due {t.dueDate}
+                                                                </span>
+                                                            )}
+                                                            {(t.tags || []).map((tag) => (
+                                                                <span key={tag} className="text-[11px] px-2 py-0.5 rounded-md" style={{ color: "var(--text-muted)", background: "var(--surface-2)" }}>
+                                                                    #{tag}
+                                                                </span>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                    <button type="button" onClick={() => startEdit(t)} className="p-1.5 rounded-lg shrink-0" style={{ color: "var(--text-muted)" }} aria-label="Edit">
+                                                        <Pencil size={15} />
+                                                    </button>
+                                                    <button type="button" onClick={() => remove(t.id)} className="p-1.5 rounded-lg shrink-0" style={{ color: "#FF88AA" }} aria-label="Delete">
+                                                        <Trash2 size={15} />
+                                                    </button>
+                                                </div>
+                                            )
+                                        }
+                                    </SortableTodoCard>
+                                );
+                            })}
+                        </div>
+                    </SortableContext>
+                </DndContext>
             )}
         </div>
     );

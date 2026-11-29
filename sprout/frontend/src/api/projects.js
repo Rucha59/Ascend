@@ -18,3 +18,12 @@ export const updateChecklistItem = (projectId, milestoneId, itemId, payload) =>
         `/projects/${projectId}/milestones/${milestoneId}/items/${itemId}`,
         payload
     ).then(r => r.data);
+
+export const reorderMilestones = (projectId, orderedIds) =>
+    api.patch(`/projects/${projectId}/milestones/reorder`, { orderedIds }).then(r => r.data);
+
+export const reorderChecklistItems = (projectId, milestoneId, orderedIds) =>
+    api.patch(`/projects/${projectId}/milestones/${milestoneId}/items/reorder`, { orderedIds }).then(r => r.data);
+
+export const moveChecklistItem = (projectId, milestoneId, itemId, toMilestoneId, position) =>
+    api.patch(`/projects/${projectId}/milestones/${milestoneId}/items/${itemId}/move`, { toMilestoneId, position }).then(r => r.data);

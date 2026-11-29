@@ -1,12 +1,30 @@
 import { useEffect, useState } from "react";
 import {
-  Plus, ChevronDown, ChevronRight, Trash2, Pencil, Check, X, Flag
+  Plus, ChevronDown, ChevronRight, Trash2, Pencil, Check, X, Flag, GripVertical
 } from "lucide-react";
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  KeyboardSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import {
   listProjects, createProject, updateProject, deleteProject,
   getProject,
   addMilestone, updateMilestone, deleteMilestone,
-  addChecklistItem, toggleChecklistItem, deleteChecklistItem,updateChecklistItem,
+  addChecklistItem, toggleChecklistItem, deleteChecklistItem, updateChecklistItem,
+  reorderMilestones, reorderChecklistItems, moveChecklistItem,
 } from "../api/projects";
 
 const PRIORITY_COLORS = { LOW: "#8FBE7A", MEDIUM: "#8FA6FF", HIGH: "#FF88AA" };
@@ -30,9 +48,28 @@ function ProgressLabel({ pct, completedItems, totalItems }) {
   );
 }
 
-function ChecklistRow({ projectId, milestoneId, item, onUpdated, onError }) {
+function ChecklistRow({ projectId, milestoneId, item, onUpdated, onError, isOverlay = false }) {
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(item.title);
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: `item-${item.id}`,
+    data: { type: "item", item, milestoneId },
+    disabled: editing || isOverlay,
+  });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.35 : 1,
+  };
+
   const toggle = async () => {
     try { onUpdated(await toggleChecklistItem(projectId, milestoneId, item.id)); }
     catch { onError("Couldn't toggle that item."); }
@@ -66,7 +103,22 @@ function ChecklistRow({ projectId, milestoneId, item, onUpdated, onError }) {
     }
   };
   return (
-      <div className="flex items-center gap-2 group rounded-lg px-2 py-1 transition-all duration-200 hover:bg-[var(--surface-2)] hover:shadow-sm">
+      <div
+        ref={isOverlay ? undefined : setNodeRef}
+        style={isOverlay ? { background: "var(--surface-2)", boxShadow: "0 8px 24px rgba(0,0,0,0.18)" } : style}
+        className="flex items-center gap-2 group rounded-lg px-2 py-1 transition-all duration-200 hover:bg-[var(--surface-2)] hover:shadow-sm"
+      >
+      <button
+        type="button"
+        {...(isOverlay ? {} : attributes)}
+        {...(isOverlay ? {} : listeners)}
+        className="p-0.5 rounded cursor-grab active:cursor-grabbing opacity-40 group-hover:opacity-100 transition-opacity shrink-0 touch-none"
+        style={{ color: "var(--text-muted)" }}
+        aria-label="Drag checklist item"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <GripVertical size={13} />
+      </button>
       <button onClick={toggle} className="shrink-0" aria-label="Toggle">
         <div
           className="w-4 h-4 rounded flex items-center justify-center"
@@ -192,11 +244,31 @@ function AddChecklistItemForm({ projectId, milestoneId, onAdded, onError }) {
   );
 }
 
-function MilestoneCard({ projectId, milestone, onUpdated, onError }) {
+function MilestoneCard({ projectId, milestone, onUpdated, onError, isItemDragOver = false, isOverlay = false }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ name: milestone.name, dueDate: milestone.dueDate || "" });
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: `milestone-${milestone.id}`,
+    data: { type: "milestone", milestone },
+    disabled: editing || isOverlay,
+  });
+
+  const sortableStyle = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.35 : 1,
+    border: isItemDragOver ? "1.5px dashed #FF8B6B" : "1px solid var(--border)",
+  };
 
   const saveEdit = async () => {
     try {
@@ -222,12 +294,27 @@ function MilestoneCard({ projectId, milestone, onUpdated, onError }) {
     ? "#FF88AA" : "var(--text-muted)";
 
   return (
-    <div className="rounded-2xl overflow-hidden" style={{ border: "1px solid var(--border)" }}>
+    <div
+      ref={isOverlay ? undefined : setNodeRef}
+      className="rounded-2xl overflow-hidden transition-colors"
+      style={isOverlay ? { border: "1px solid var(--border)", boxShadow: "0 12px 32px rgba(0,0,0,0.22)" } : sortableStyle}
+    >
       <div
         className="flex items-center gap-3 px-4 py-3 cursor-pointer"
         style={{ background: "var(--surface-2)" }}
         onClick={() => setOpen(o => !o)}
       >
+        <button
+          type="button"
+          {...(isOverlay ? {} : attributes)}
+          {...(isOverlay ? {} : listeners)}
+          onClick={(e) => e.stopPropagation()}
+          className="p-0.5 rounded cursor-grab active:cursor-grabbing opacity-50 hover:opacity-100 shrink-0 touch-none"
+          style={{ color: "var(--text-muted)" }}
+          aria-label="Drag milestone"
+        >
+          <GripVertical size={15} />
+        </button>
         {open ? <ChevronDown size={15} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
                : <ChevronRight size={15} style={{ color: "var(--text-muted)", flexShrink: 0 }} />}
 
@@ -277,21 +364,26 @@ function MilestoneCard({ projectId, milestone, onUpdated, onError }) {
         )}
       </div>
 
-      {open && (
-        <div className="px-4 py-3 grid gap-1.5" style={{ background: "var(--surface)" }}>
-          {milestone.checklistItems.length === 0 && (
-            <p className="text-xs" style={{ color: "var(--text-muted)" }}>No items yet — add one below.</p>
+      {open && !isOverlay && (
+        <div className="px-4 pb-3 pt-2 grid gap-1.5" style={{ background: "var(--surface)" }}>
+          {(milestone.checklistItems || []).length === 0 && (
+            <p className="text-xs py-1" style={{ color: "var(--text-muted)" }}>No items yet — add one below or drag an item here.</p>
           )}
-          {milestone.checklistItems.map(item => (
-            <ChecklistRow
-              key={item.id}
-              projectId={projectId}
-              milestoneId={milestone.id}
-              item={item}
-              onUpdated={onUpdated}
-              onError={onError}
-            />
-          ))}
+          <SortableContext
+            items={(milestone.checklistItems || []).map(i => `item-${i.id}`)}
+            strategy={verticalListSortingStrategy}
+          >
+            {(milestone.checklistItems || []).map(item => (
+              <ChecklistRow
+                key={item.id}
+                projectId={projectId}
+                milestoneId={milestone.id}
+                item={item}
+                onUpdated={onUpdated}
+                onError={onError}
+              />
+            ))}
+          </SortableContext>
           <AddChecklistItemForm
             projectId={projectId}
             milestoneId={milestone.id}
@@ -355,6 +447,13 @@ function ProjectCard({ project: initial, onError, onDeleted }) {
   const [addingMilestone, setAddingMilestone] = useState(false);
   const [loadingDetails, setLoadingDetails] = useState(true);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [activeDrag, setActiveDrag] = useState(null);
+  const [overMilestoneId, setOverMilestoneId] = useState(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
 
   useEffect(() => {
     let alive = true;
@@ -410,6 +509,124 @@ function ProjectCard({ project: initial, onError, onDeleted }) {
   };
 
   const milestones = project.milestones || [];
+
+  const handleDragStart = ({ active }) => {
+    setActiveDrag(active.data.current || null);
+  };
+
+  const handleDragOver = ({ active, over }) => {
+    if (!over || active.data.current?.type !== "item") {
+      setOverMilestoneId(null);
+      return;
+    }
+    const overData = over.data.current;
+    if (overData?.type === "milestone") {
+      setOverMilestoneId(overData.milestone.id);
+    } else if (overData?.type === "item") {
+      setOverMilestoneId(overData.milestoneId);
+    } else {
+      setOverMilestoneId(null);
+    }
+  };
+
+  const handleDragEnd = async ({ active, over }) => {
+    setActiveDrag(null);
+    setOverMilestoneId(null);
+    if (!over) return;
+
+    const activeData = active.data.current;
+    const overData = over.data.current;
+    if (!activeData || !overData) return;
+
+    if (activeData.type === "milestone") {
+      const targetMilestoneId =
+        overData.type === "milestone" ? overData.milestone.id : overData.milestoneId;
+      const oldIndex = milestones.findIndex((m) => m.id === activeData.milestone.id);
+      const newIndex = milestones.findIndex((m) => m.id === targetMilestoneId);
+      if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) return;
+
+      const reordered = arrayMove(milestones, oldIndex, newIndex);
+      setProject((prev) => ({ ...prev, milestones: reordered }));
+      try {
+        const updated = await reorderMilestones(project.id, reordered.map((m) => m.id));
+        setProject(updated);
+      } catch {
+        onError("Couldn't reorder milestones.");
+        getProject(project.id).then(setProject).catch(() => {});
+      }
+      return;
+    }
+
+    if (activeData.type === "item") {
+      const fromMilestoneId = activeData.milestoneId;
+      const itemId = activeData.item.id;
+      const toMilestoneId =
+        overData.type === "item" ? overData.milestoneId : overData.milestone.id;
+
+      const fromMs = milestones.find((m) => m.id === fromMilestoneId);
+      const toMs = milestones.find((m) => m.id === toMilestoneId);
+      if (!fromMs || !toMs) return;
+
+      if (fromMilestoneId === toMilestoneId) {
+        const items = fromMs.checklistItems || [];
+        const oldIndex = items.findIndex((i) => i.id === itemId);
+        const newIndex =
+          overData.type === "item"
+            ? items.findIndex((i) => i.id === overData.item.id)
+            : items.length - 1;
+        if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) return;
+
+        const reorderedItems = arrayMove(items, oldIndex, newIndex);
+        setProject((prev) => ({
+          ...prev,
+          milestones: prev.milestones.map((m) =>
+            m.id === fromMilestoneId ? { ...m, checklistItems: reorderedItems } : m
+          ),
+        }));
+        try {
+          const updated = await reorderChecklistItems(
+            project.id,
+            fromMilestoneId,
+            reorderedItems.map((i) => i.id)
+          );
+          setProject(updated);
+        } catch {
+          onError("Couldn't reorder checklist items.");
+          getProject(project.id).then(setProject).catch(() => {});
+        }
+      } else {
+        const fromItems = (fromMs.checklistItems || []).filter((i) => i.id !== itemId);
+        const toItems = [...(toMs.checklistItems || [])];
+        const insertIndex =
+          overData.type === "item"
+            ? Math.max(0, toItems.findIndex((i) => i.id === overData.item.id))
+            : toItems.length;
+        toItems.splice(insertIndex, 0, activeData.item);
+
+        setProject((prev) => ({
+          ...prev,
+          milestones: prev.milestones.map((m) => {
+            if (m.id === fromMilestoneId) return { ...m, checklistItems: fromItems };
+            if (m.id === toMilestoneId) return { ...m, checklistItems: toItems };
+            return m;
+          }),
+        }));
+        try {
+          const updated = await moveChecklistItem(
+            project.id,
+            fromMilestoneId,
+            itemId,
+            toMilestoneId,
+            insertIndex
+          );
+          setProject(updated);
+        } catch {
+          onError("Couldn't move checklist item.");
+          getProject(project.id).then(setProject).catch(() => {});
+        }
+      }
+    }
+  };
   const daysLeft = project.deadline
     ? Math.ceil((new Date(project.deadline) - new Date()) / 86400000)
     : null;
@@ -507,15 +724,54 @@ function ProjectCard({ project: initial, onError, onDeleted }) {
           ) : milestones.length === 0 ? (
             <p className="text-sm" style={{ color: "var(--text-muted)" }}>No milestones yet — add one below.</p>
           ) : null}
-          {milestones.map(m => (
-            <MilestoneCard
-              key={m.id}
-              projectId={project.id}
-              milestone={m}
-              onUpdated={setProject}
-              onError={onError}
-            />
-          ))}
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragStart={handleDragStart}
+            onDragOver={handleDragOver}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext
+              items={milestones.map(m => `milestone-${m.id}`)}
+              strategy={verticalListSortingStrategy}
+            >
+              {milestones.map(m => (
+                <MilestoneCard
+                  key={m.id}
+                  projectId={project.id}
+                  milestone={m}
+                  onUpdated={setProject}
+                  onError={onError}
+                  isItemDragOver={
+                    activeDrag?.type === "item" &&
+                    activeDrag.milestoneId !== m.id &&
+                    overMilestoneId === m.id
+                  }
+                />
+              ))}
+            </SortableContext>
+            <DragOverlay>
+              {activeDrag?.type === "milestone" && (
+                <MilestoneCard
+                  projectId={project.id}
+                  milestone={activeDrag.milestone}
+                  onUpdated={() => {}}
+                  onError={() => {}}
+                  isOverlay
+                />
+              )}
+              {activeDrag?.type === "item" && (
+                <ChecklistRow
+                  projectId={project.id}
+                  milestoneId={activeDrag.milestoneId}
+                  item={activeDrag.item}
+                  onUpdated={() => {}}
+                  onError={() => {}}
+                  isOverlay
+                />
+              )}
+            </DragOverlay>
+          </DndContext>
 
           {addingMilestone ? (
             <form onSubmit={handleAddMilestone} className="flex items-center gap-2 mt-1">

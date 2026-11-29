@@ -2,13 +2,29 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
     ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight,
-    Circle, Clock3, FolderKanban, MinusCircle, Plus, Target,
+    Circle, Clock3, FolderKanban, GripVertical, MinusCircle, Plus, Target,
     TrendingUp, X,
 } from "lucide-react";
+import {
+    DndContext,
+    PointerSensor,
+    KeyboardSensor,
+    closestCenter,
+    useSensor,
+    useSensors,
+} from "@dnd-kit/core";
+import {
+    SortableContext,
+    arrayMove,
+    sortableKeyboardCoordinates,
+    useSortable,
+    verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { useAuth } from "../context/AuthContext";
 import { getToday } from "../api/days";
 import { getAnalytics } from "../api/analytics";
-import { getTodayTodos, quickCreateTodo, toggleTodo, toggleChecklistItem } from "../api/todos";
+import { getTodayTodos, quickCreateTodo, toggleTodo, toggleChecklistItem, reorderTodos } from "../api/todos";
 import { markHabitLog } from "../api/habits";
 import { getHabitIcon } from "../lib/habitIcons";
 import ChallengeSetupModal from "../components/ChallengeSetupModal";
@@ -316,12 +332,38 @@ function TodoRow({ item, onToggleTask, onToggleChecklist }) {
         );
     }
 
-    /* TASK — default, toggleable */
+    /* TASK — default, toggleable & draggable */
+    const {
+        attributes,
+        listeners,
+        setNodeRef,
+        transform,
+        transition,
+        isDragging,
+    } = useSortable({ id: `task-${item.taskId}`, disabled: !item.taskId });
+
     return (
         <div
-            className="rounded-[18px] px-4 py-3 flex items-center gap-4"
-            style={{ background: "var(--surface)", border: "1px solid var(--border)" }}
+            ref={setNodeRef}
+            className="rounded-[18px] px-4 py-3 flex items-center gap-3 group"
+            style={{
+                background: "var(--surface)",
+                border: "1px solid var(--border)",
+                transform: CSS.Transform.toString(transform),
+                transition,
+                opacity: isDragging ? 0.5 : 1,
+            }}
         >
+            <button
+                type="button"
+                {...attributes}
+                {...listeners}
+                className="p-0.5 rounded cursor-grab active:cursor-grabbing opacity-35 group-hover:opacity-100 transition-opacity shrink-0 touch-none"
+                style={{ color: "var(--text-muted)", background: "none", border: "none" }}
+                aria-label="Drag task"
+            >
+                <GripVertical size={16} />
+            </button>
             <button
                 onClick={() => onToggleTask(item)}
                 className="shrink-0"
@@ -459,6 +501,27 @@ export default function Dashboard() {
     const milestoneBlock = todoItems.filter(i => i.source === "MILESTONE" || i.source === "CHECKLIST");
     const calRows        = todoItems.filter(i => i.source === "CALENDAR");
     const hasTodos       = taskRows.length > 0 || milestoneBlock.length > 0 || calRows.length > 0;
+
+    const todoSensors = useSensors(
+        useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    );
+
+    const handleTaskDragEnd = async ({ active, over }) => {
+        if (!over || active.id === over.id) return;
+        const oldIndex = taskRows.findIndex(t => `task-${t.taskId}` === active.id);
+        const newIndex = taskRows.findIndex(t => `task-${t.taskId}` === over.id);
+        if (oldIndex === -1 || newIndex === -1) return;
+
+        const reorderedTasks = arrayMove(taskRows, oldIndex, newIndex);
+        setTodoItems([...reorderedTasks, ...milestoneBlock, ...calRows]);
+        try {
+            await reorderTodos(reorderedTasks.map(t => t.taskId));
+        } catch {
+            setError("Couldn't save the new task order.");
+            loadTodos();
+        }
+    };
 
     return (
         <div className="pt-8 pb-12 px-8 grid gap-8" style={{ color: "var(--text)" }}>
@@ -614,14 +677,18 @@ export default function Dashboard() {
                 <div className="grid gap-3">
 
                     {/* 1 — User tasks */}
-                    {taskRows.map(item => (
-                        <TodoRow
-                            key={`task-${item.taskId}`}
-                            item={item}
-                            onToggleTask={handleToggleTask}
-                            onToggleChecklist={handleToggleChecklist}
-                        />
-                    ))}
+                    <DndContext sensors={todoSensors} collisionDetection={closestCenter} onDragEnd={handleTaskDragEnd}>
+                        <SortableContext items={taskRows.map(i => `task-${i.taskId}`)} strategy={verticalListSortingStrategy}>
+                            {taskRows.map(item => (
+                                <TodoRow
+                                    key={`task-${item.taskId}`}
+                                    item={item}
+                                    onToggleTask={handleToggleTask}
+                                    onToggleChecklist={handleToggleChecklist}
+                                />
+                            ))}
+                        </SortableContext>
+                    </DndContext>
 
                     {/* 2 — Milestones + checklist items due today */}
                     {milestoneBlock.length > 0 && (
