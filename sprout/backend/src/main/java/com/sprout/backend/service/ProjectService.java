@@ -76,27 +76,33 @@ public class ProjectService {
                 .dueDate(req.dueDate())
                 .position(nextPos)
                 .build();
-        milestoneRepository.save(milestone);
+        Milestone saved = milestoneRepository.save(milestone);
         // Keep the owning side consistent in-memory too, so the returned project includes the new milestone.
-        project.getMilestones().add(milestone);
-        return toResponse(project);
+        project.getMilestones().add(saved);
+        entityManager.flush();
+        entityManager.clear();
+        return toResponse(getOwnedProject(principal.getId(), projectId));
     }
 
     public ProjectResponse updateMilestone(UserPrincipal principal, Long projectId, Long milestoneId, UpdateMilestoneRequest req) {
         getOwnedProject(principal.getId(), projectId);
         Milestone milestone = getOwnedMilestone(projectId, milestoneId);
         if (req.name() != null && !req.name().isBlank()) milestone.setName(req.name().trim());
-        if (req.dueDate() != null) milestone.setDueDate(req.dueDate());
+        milestone.setDueDate(req.dueDate());
         milestoneRepository.save(milestone);
+        entityManager.flush();
+        entityManager.clear();
         return toResponse(getOwnedProject(principal.getId(), projectId));
     }
 
     public ProjectResponse deleteMilestone(UserPrincipal principal, Long projectId, Long milestoneId) {
         Project project = getOwnedProject(principal.getId(), projectId);
         Milestone milestone = getOwnedMilestone(projectId, milestoneId);
-        milestoneRepository.delete(milestone);
         project.getMilestones().removeIf(m -> m.getId().equals(milestoneId));
-        return toResponse(project);
+        milestoneRepository.delete(milestone);
+        entityManager.flush();
+        entityManager.clear();
+        return toResponse(getOwnedProject(principal.getId(), projectId));
     }
 
     // ─────────────────────────── Checklist items ─────────────────────────────
@@ -110,7 +116,10 @@ public class ProjectService {
                 .title(req.title().trim())
                 .position(nextPos)
                 .build();
-        checklistItemRepository.saveAndFlush(item);
+        ChecklistItem saved = checklistItemRepository.saveAndFlush(item);
+        milestone.getChecklistItems().add(saved);
+        entityManager.flush();
+        entityManager.clear();
         return toResponse(getOwnedProject(principal.getId(), projectId));
     }
 
@@ -121,6 +130,8 @@ public class ProjectService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Checklist item not found"));
         item.setCompleted(!item.getCompleted());
         checklistItemRepository.save(item);
+        entityManager.flush();
+        entityManager.clear();
         return toResponse(getOwnedProject(principal.getId(), projectId));
     }
 

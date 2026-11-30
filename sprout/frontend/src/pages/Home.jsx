@@ -83,7 +83,6 @@ function DashboardMock() {
                                     strokeLinecap="round"
                                     strokeDasharray="251"
                                     strokeDashoffset={ring}
-                                    strokeLinecap="round"
                                     transform="rotate(-90 50 50)"
                                     style={{ transition: "stroke-dashoffset 1.2s cubic-bezier(0.16,1,0.3,1)" }}
                                 />
