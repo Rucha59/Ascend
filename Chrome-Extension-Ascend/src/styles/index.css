@@ -41,10 +41,20 @@
     background: var(--color-border-strong);
   }
 
-  /* Clear focus rings */
+  /* Clear 2px focus rings (WCAG focus visible requirement) */
   *:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
+    outline: 2px solid var(--color-primary) !important;
+    outline-offset: 2px !important;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  a:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--color-primary) !important;
+    outline-offset: 2px !important;
   }
 
   input, button, a {
@@ -53,6 +63,22 @@
 }
 
 @layer components {
+  .ascend-brand-mark {
+    background: var(--color-primary-subtle);
+  }
+
+  .ascend-brand-logo {
+    filter: none;
+  }
+
+  [data-theme="dark"] .ascend-brand-mark {
+    background: var(--color-surface-raised);
+  }
+
+  [data-theme="dark"] .ascend-brand-logo {
+    filter: invert(1) brightness(1.8);
+  }
+
   .ascend-card {
     background-color: var(--color-surface);
     color: var(--color-text);
@@ -74,6 +100,7 @@
     border-radius: var(--radius-md);
     font-weight: 600;
     font-size: 14px;
+    min-height: 36px;
     padding: 8px 16px;
     display: inline-flex;
     align-items: center;
@@ -102,9 +129,10 @@
     color: var(--color-text);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
-    font-weight: 500;
+    font-weight: 600;
     font-size: 13px;
-    padding: 6px 12px;
+    min-height: 36px;
+    padding: 6px 14px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -121,15 +149,18 @@
     transform: scale(0.98);
   }
 
+  /* Controls at least 36x36px with comfortable touch targets */
   .btn-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: var(--radius-sm);
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: var(--radius-md);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     color: var(--color-icon);
-    transition: background-color 150ms ease, color 150ms ease;
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
   }
 
   .btn-icon:hover {
@@ -137,6 +168,89 @@
     color: var(--color-primary);
   }
 }
+
+.tour-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+}
+
+.tour-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: rgba(4, 20, 15, 0.62);
+  pointer-events: auto;
+  animation: tour-fade-in 180ms ease-out;
+}
+
+.tour-highlight {
+  position: relative;
+  z-index: 101;
+  outline: 3px solid var(--color-primary) !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-primary) 24%, transparent), var(--shadow-popover) !important;
+  transition: outline-color 180ms ease, box-shadow 180ms ease;
+}
+
+.tour-card {
+  position: absolute;
+  z-index: 102;
+  pointer-events: auto;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  padding: 16px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.32);
+  animation: tour-card-in 220ms ease-out;
+}
+
+.tour-eyebrow,
+.tour-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-primary);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.tour-hint {
+  margin-top: 12px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+.tour-progress {
+  position: absolute;
+  height: 3px;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+}
+
+.tour-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-primary);
+  transition: width 180ms ease;
+}
+
+@keyframes tour-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tour-card-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
 /* Reduced motion support */
 @media (prefers-reduced-motion: reduce) {
@@ -147,3 +261,82 @@
     scroll-behavior: auto !important;
   }
 }
+
+.tour-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+}
+
+.tour-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 20, 15, 0.62);
+  animation: tour-fade-in 180ms ease-out;
+}
+
+.tour-highlight {
+  position: relative;
+  z-index: 101;
+  outline: 3px solid var(--color-primary) !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-primary) 24%, transparent), var(--shadow-popover) !important;
+  transition: outline-color 180ms ease, box-shadow 180ms ease;
+}
+
+.tour-card {
+  position: absolute;
+  z-index: 102;
+  pointer-events: auto;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  padding: 16px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.32);
+  animation: tour-card-in 220ms ease-out;
+}
+
+.tour-eyebrow,
+.tour-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-primary);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.tour-hint {
+  margin-top: 12px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+.tour-progress {
+  position: absolute;
+  height: 3px;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+}
+
+.tour-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-primary);
+  transition: width 180ms ease;
+}
+
+@keyframes tour-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tour-card-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }

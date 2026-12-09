@@ -21,10 +21,20 @@ export async function deleteHabit(id) {
 
 /**
  * Upserts today's (or a given date's) status and note for one habit.
- * status: "COMPLETED" | "MISSED" | "SKIPPED"
+ * status: "COMPLETED" | "MISSED" | "SKIPPED" | "PENDING"
  */
 export async function markHabitLog(habitId, { status, note, date } = {}) {
   const params = date ? { date } : {};
+  if (status === "PENDING") {
+    try {
+      const response = await api.delete(`/habits/${habitId}/logs`, { params });
+      return response?.data;
+    } catch (delErr) {
+      // Fallback to PUT with PENDING if DELETE is rejected
+      const response = await api.put(`/habits/${habitId}/logs`, { status, note }, { params });
+      return response.data;
+    }
+  }
   const response = await api.put(`/habits/${habitId}/logs`, { status, note }, { params });
   return response.data;
 }

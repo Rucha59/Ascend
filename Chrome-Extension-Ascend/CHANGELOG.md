@@ -4,6 +4,13 @@ All notable changes to the Ascend Chrome Extension project are documented in thi
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Interactive onboarding tutorial** for the authenticated Side Panel, with guided highlights for daily progress, habits, tasks, available projects, and the existing full web dashboard link.
+- **Help / How to use Ascend** entry in the account menu to replay the walkthrough without changing first-run completion state.
+- Onboarding completion and skip state persisted in `chrome.storage.local`; closing the Side Panel mid-tour leaves the first-run tutorial available to resume next time.
+
 ## [1.0.1] - 2026-11-14
 
 ### Fixed

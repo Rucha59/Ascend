@@ -2,7 +2,7 @@ import axios from "axios";
 import { storage } from "../lib/storage";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:8080/api",
+  baseURL: import.meta.env.VITE_API_URL || "https://ascend-gyxk.onrender.com/api",
   timeout: 70000, // 70s — accommodates Render free-tier cold-start (~60s)
   headers: {
     "Content-Type": "application/json",

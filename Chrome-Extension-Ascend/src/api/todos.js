@@ -58,6 +58,10 @@ export async function deleteTodo(id) {
   await api.delete(`/todos/${id}`);
 }
 
+export async function reorderTodos(orderedIds) {
+  await api.patch("/todos/reorder", { orderedIds });
+}
+
 /**
  * Toggles a milestone checklist item directly from the today dashboard feed.
  */

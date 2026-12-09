@@ -18,7 +18,7 @@ export default function ThemeToggle() {
   return (
     <button
       onClick={cycleTheme}
-      className="btn-icon rounded-md border border-border"
+      className="btn-icon w-9 h-9 min-w-[36px] min-h-[36px] rounded-md border border-border bg-surface hover:bg-surface-raised focus-visible:outline-primary"
       title={`Theme: ${theme} (Click to switch)`}
       aria-label="Toggle color theme"
     >

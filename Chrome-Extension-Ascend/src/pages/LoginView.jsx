@@ -1,15 +1,13 @@
 import React, { useState } from "react";
 import { useAuth } from "../context/AuthContext";
-import { ArrowUpRight, AlertCircle, Key, Loader2 } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import ThemeToggle from "../components/layout/ThemeToggle";
 
 export default function LoginView() {
-  const { googleLogin, cancelLogin, devSetToken, authError, loading } = useAuth();
+  const { googleLogin, cancelLogin, authError, loading } = useAuth();
   const [signingIn, setSigningIn] = useState(false);
   const [slowWarning, setSlowWarning] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const [showDevInput, setShowDevInput] = useState(false);
-  const [manualToken, setManualToken] = useState("");
 
   const handleGoogleSignIn = async () => {
     setErrorMsg("");
@@ -37,16 +35,6 @@ export default function LoginView() {
     setErrorMsg("");
   };
 
-  const handleManualDevLogin = async (e) => {
-    e.preventDefault();
-    if (!manualToken.trim()) return;
-    try {
-      await devSetToken(manualToken.trim());
-    } catch (err) {
-      setErrorMsg("Invalid token. Please check your Ascend backend JWT.");
-    }
-  };
-
   return (
     <div className="min-h-screen bg-page flex flex-col justify-between p-5">
       {/* Top Bar with Theme Toggle */}
@@ -58,8 +46,12 @@ export default function LoginView() {
       <div className="w-full max-w-sm mx-auto ascend-card p-5 shadow-card space-y-4 text-center">
         {/* Logo */}
         <div className="flex flex-col items-center justify-center space-y-1.5">
-          <div className="w-11 h-11 rounded-xl bg-primary flex items-center justify-center text-on-primary shadow-md">
-            <ArrowUpRight size={24} strokeWidth={2.8} />
+          <div className="ascend-brand-mark w-14 h-14 rounded-xl border border-border flex items-center justify-center shadow-md p-1">
+            <img
+              src="/icons/ascend-logo.png"
+              alt="Ascend"
+              className="ascend-brand-logo w-full h-full object-contain"
+            />
           </div>
           <div>
             <h1 className="text-[18px] font-bold text-text tracking-wide">
@@ -133,31 +125,6 @@ export default function LoginView() {
           )}
         </div>
 
-        {/* Developer Quick-Login Toggle */}
-        <div className="pt-2 border-t border-border">
-          <button
-            onClick={() => setShowDevInput((prev) => !prev)}
-            className="text-[11px] text-text-muted hover:text-text flex items-center justify-center gap-1 mx-auto transition-colors"
-          >
-            <Key size={11} />
-            <span>Developer token input</span>
-          </button>
-
-          {showDevInput && (
-            <form onSubmit={handleManualDevLogin} className="mt-2 space-y-2 text-left">
-              <input
-                type="text"
-                value={manualToken}
-                onChange={(e) => setManualToken(e.target.value)}
-                placeholder="Paste Sprout JWT token…"
-                className="w-full bg-surface-raised border border-border text-[11px] rounded p-2 outline-none text-text"
-              />
-              <button type="submit" className="btn-primary w-full text-[11px] py-1.5">
-                Sign in with Dev Token
-              </button>
-            </form>
-          )}
-        </div>
       </div>
 
       {/* Footer */}

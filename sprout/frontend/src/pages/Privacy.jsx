@@ -69,7 +69,7 @@ export default function Privacy() {
                         className="text-sm mb-10"
                         style={{ color: "#8a7d72" }}
                     >
-                        Last updated: August 31, 2026
+                        Last updated: December 7, 2026
                     </p>
 
                     <div className="space-y-9 text-[15px] leading-7">
@@ -79,9 +79,11 @@ export default function Privacy() {
                                 1. About Ascend
                             </h2>
                             <p>
-                                Ascend is a productivity and personal progress application that
-                                helps users track challenges, habits, tasks, projects, milestones,
-                                journal entries, and progress over time.
+                                Ascend is a productivity and personal progress service available
+                                on the web and through the Ascend Chrome extension. It helps
+                                users track challenges, habits, tasks, projects, milestones,
+                                journal entries, and progress over time. This policy applies to
+                                both experiences.
                             </p>
                         </section>
 
@@ -92,11 +94,12 @@ export default function Privacy() {
 
                             <p className="mb-3">
                                 When you create and use an Ascend account, we may collect and
-                                process the following information:
+                                process the following information, depending on the features
+                                you use:
                             </p>
 
                             <ul className="list-disc pl-6 space-y-2">
-                                <li>Name, username, email address, and account credentials.</li>
+                                <li>Name, username, email address, and authentication data used to create and secure your account.</li>
                                 <li>
                                     Habits, challenge progress, completion status, notes, and
                                     habit evidence such as photos.
@@ -113,10 +116,8 @@ export default function Privacy() {
                                     Journal entries and images uploaded as part of journal
                                     entries.
                                 </li>
-                                <li>
-                                    Information associated with your use of connected Google
-                                    services, as described below.
-                                </li>
+                                <li>Preferences and extension state, such as your selected theme and onboarding progress.</li>
+                                <li>Technical information sent with service requests, such as request and security data needed to operate and protect the service.</li>
                             </ul>
                         </section>
 
@@ -126,9 +127,13 @@ export default function Privacy() {
                             </h2>
 
                             <p className="mb-4">
-                                Ascend allows users to sign in with Google and, when the user
-                                chooses to connect Google Calendar, access certain Google
-                                Calendar data required to provide the calendar integration.
+                                Ascend supports Google sign-in. The Chrome extension starts
+                                that sign-in through Supabase Auth and receives authentication
+                                data needed to verify your identity and create or sign in to
+                                your Ascend account. The extension then sends the resulting
+                                authentication token to the Ascend backend to establish your
+                                Ascend session. The extension does not request access to your
+                                Google Calendar or other Google APIs.
                             </p>
 
                             <p className="mb-4">
@@ -138,18 +143,16 @@ export default function Privacy() {
                             </p>
 
                             <p className="mb-4">
-                                When Google Calendar integration is enabled, Ascend may access
-                                calendar information necessary to display and manage calendar
-                                events within the application, according to the permissions
-                                granted by the user.
+                                Google sign-in is used only for authentication and account
+                                creation. Ascend does not use the extension to read or manage
+                                Google Calendar events.
                             </p>
 
                             <p>
-                                Google user data is used only to provide and improve the
-                                features requested by the user. We do not sell Google user data,
-                                use it for targeted advertising, or use it to determine
-                                creditworthiness. We do not use Google user data for unrelated
-                                purposes.
+                                Google sign-in data is used only to authenticate you and
+                                provide the account features you request. We do not sell this
+                                data, use it for targeted advertising, or use it to determine
+                                creditworthiness.
                             </p>
                         </section>
 
@@ -166,7 +169,7 @@ export default function Privacy() {
                                 <li>Provide and authenticate access to your account.</li>
                                 <li>Track habits, challenges, tasks, projects, and progress.</li>
                                 <li>Store and display journal entries and uploaded evidence.</li>
-                                <li>Provide Google Calendar integration when authorized.</li>
+                                <li>Authenticate your account through Google sign-in.</li>
                                 <li>Maintain, secure, troubleshoot, and improve Ascend.</li>
                             </ul>
                         </section>
@@ -176,10 +179,15 @@ export default function Privacy() {
                                 5. How We Store Information
                             </h2>
                             <p>
-                                Account and application data is stored using the infrastructure
-                                used to operate Ascend. Access to stored information is limited
-                                to what is necessary to provide the service and maintain the
-                                application.
+                                Account and application data is stored on the infrastructure
+                                used to operate Ascend. When you use the Chrome extension, it
+                                stores your Ascend session token and basic account details in
+                                Chrome's local extension storage so you remain signed in. It
+                                also stores your theme preference and onboarding progress
+                                there. This extension data is not used for advertising or
+                                cross-site tracking. Removing the extension removes its local
+                                storage; this does not delete account data stored on Ascend's
+                                servers.
                             </p>
 
                             <p className="mt-4">
@@ -199,7 +207,13 @@ export default function Privacy() {
                                 Information may be processed by infrastructure and service
                                 providers that are necessary to operate Ascend, such as hosting,
                                 database, storage, authentication, and related service
-                                providers.
+                                providers. For the extension's sign-in and service requests,
+                                information is sent to Supabase Auth and Ascend's backend.
+                                These providers process information to authenticate users and
+                                operate the service under their applicable terms and privacy
+                                practices. The extension does not send your data to Vercel as
+                                part of its normal app data flow; the website link simply
+                                opens the Ascend website when selected.
                             </p>
 
                             <p className="mt-4">
@@ -221,9 +235,11 @@ export default function Privacy() {
                             </p>
 
                             <p className="mt-4">
-                                Google account and calendar information is retained only for as
-                                long as necessary to provide the connected functionality or as
-                                otherwise required for legitimate operational purposes.
+                                Google sign-in information is retained only as needed to
+                                authenticate and maintain your account. The extension keeps
+                                its local session and preference data until you sign out,
+                                remove it, or clear its data; server-side account data follows
+                                the retention and deletion terms below.
                             </p>
                         </section>
 
@@ -248,11 +264,12 @@ export default function Privacy() {
                                 9. Disconnecting Google Services
                             </h2>
                             <p>
-                                You can revoke Ascend's access to your Google account or
-                                connected Google services through your Google Account settings.
-                                Revoking access prevents future access to the corresponding
-                                Google data, although information already stored by Ascend may
-                                remain until deleted according to this policy.
+                                You can revoke Ascend's Google sign-in access through your
+                                Google Account settings. You can also sign out in Ascend or
+                                remove the extension. Revoking Google access or removing the
+                                extension does not by itself delete account data stored on
+                                Ascend's servers; use the deletion process above to request
+                                server-side account deletion.
                             </p>
                         </section>
 

@@ -7,6 +7,8 @@ export default defineConfig({
   build: {
     outDir: "dist",
     emptyOutDir: true,
+    sourcemap: false,
+    minify: true,
     rollupOptions: {
       input: {
         sidepanel: resolve(__dirname, "sidepanel.html"),

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { useAuth } from "../context/AuthContext";
 import Header from "../components/layout/Header";
 import TodayProgressCard from "../components/dashboard/TodayProgressCard";
 import HabitQuickStrip from "../components/dashboard/HabitQuickStrip";
@@ -6,6 +7,8 @@ import TaskSection from "../components/dashboard/TaskSection";
 import ProjectSummaryRow from "../components/dashboard/ProjectSummaryRow";
 import HabitModal from "../components/habits/HabitModal";
 import ProjectDetailModal from "../components/projects/ProjectDetailModal";
+import OnboardingTour, { ONBOARDING_STORAGE_KEY } from "../components/onboarding/OnboardingTour";
+import { storage } from "../lib/storage";
 import { getToday } from "../api/days";
 import { markHabitLog } from "../api/habits";
 import {
@@ -15,12 +18,14 @@ import {
   toggleTodo,
   updateTodo,
   deleteTodo,
+  reorderTodos,
   toggleChecklistItemFromToday,
 } from "../api/todos";
-import { listProjects } from "../api/projects";
+import { listProjects, createProject } from "../api/projects";
 import { Loader2, RefreshCw } from "lucide-react";
 
 export default function HomeDashboard() {
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [todayData, setTodayData] = useState(null);
@@ -32,6 +37,20 @@ export default function HomeDashboard() {
   const [isHabitModalOpen, setIsHabitModalOpen] = useState(false);
   const [selectedHabit, setSelectedHabit] = useState(null);
   const [selectedProject, setSelectedProject] = useState(null);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [tourReady, setTourReady] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    storage.get(ONBOARDING_STORAGE_KEY).then((completed) => {
+      if (active && !completed) setTourOpen(true);
+      if (active) setTourReady(true);
+    }).catch((err) => {
+      console.error("Failed to load onboarding state:", err);
+      if (active) setTourReady(true);
+    });
+    return () => { active = false; };
+  }, []);
 
   // Load all dashboard data in parallel from the backend
   const loadDashboardData = useCallback(async (isSilent = false) => {
@@ -173,6 +192,30 @@ export default function HomeDashboard() {
     }
   };
 
+  const handleReorderTasks = async (reorderedTasks) => {
+    setTasks(reorderedTasks);
+    const orderedIds = reorderedTasks
+      .filter((t) => t.source === "TASK" || (!t.source && (t.id || t.taskId)))
+      .map((t) => t.taskId || t.id);
+    if (orderedIds.length === 0) return;
+    try {
+      await reorderTodos(orderedIds);
+    } catch (err) {
+      console.error("Task reorder failed:", err);
+      loadDashboardData(true);
+    }
+  };
+
+  const handleCreateProject = async (payload) => {
+    try {
+      await createProject(payload);
+      await loadDashboardData(true);
+    } catch (err) {
+      console.error("Project creation failed:", err);
+      setError("Failed to create project.");
+    }
+  };
+
   const pendingTasks = tasks.filter((t) => !t.completed).length;
   const completedTasks = tasks.filter((t) => !!t.completed).length;
 
@@ -182,6 +225,7 @@ export default function HomeDashboard() {
       <Header
         todayDate={todayData?.date}
         streak={user?.currentStreak || user?.streak || 0}
+        onHelp={() => setTourOpen(true)}
       />
 
       {/* Main Content Area */}
@@ -214,7 +258,6 @@ export default function HomeDashboard() {
               totalHabits={todayData?.totalCount || 0}
               pendingTasksCount={pendingTasks}
               completedTasksCount={completedTasks}
-              quote={todayData?.quote}
             />
 
             {/* 2. Habits Quick Strip (1-click status cycling) */}
@@ -234,12 +277,14 @@ export default function HomeDashboard() {
               onToggleTask={handleToggleTask}
               onUpdateTask={handleUpdateTask}
               onDeleteTask={handleDeleteTask}
+              onReorderTasks={handleReorderTasks}
             />
 
             {/* 4. Active Projects with Milestone Progress */}
             <ProjectSummaryRow
               projects={projects}
               onSelectProject={(proj) => setSelectedProject(proj)}
+              onCreateProject={handleCreateProject}
             />
 
             {/* Sync Status Footer */}
@@ -273,6 +318,13 @@ export default function HomeDashboard() {
           isOpen={!!selectedProject}
           onClose={() => setSelectedProject(null)}
           onProjectUpdated={() => loadDashboardData(true)}
+        />
+      )}
+
+      {tourReady && tourOpen && (
+        <OnboardingTour
+          projectsAvailable={projects.length > 0}
+          onClose={() => setTourOpen(false)}
         />
       )}
     </div>

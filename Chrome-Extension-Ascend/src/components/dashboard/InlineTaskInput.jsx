@@ -71,29 +71,29 @@ export default function InlineTaskInput({ onAddTask }) {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-6 h-6 rounded-md bg-primary text-on-primary flex items-center justify-center shrink-0 hover:bg-primary-hover active:scale-95 transition-all"
+            className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-md bg-primary text-on-primary flex items-center justify-center shrink-0 hover:bg-primary-hover active:scale-95 transition-all shadow-sm focus-visible:outline-primary"
             title="Create task"
           >
-            <Check size={13} strokeWidth={2.5} />
+            <Check size={16} strokeWidth={2.8} />
           </button>
         )}
       </div>
 
       {/* Expanded options: Priority & Custom Due Date */}
       {isExpanded && (
-        <div className="mt-2.5 pt-2 border-t border-border flex items-center justify-between gap-2 flex-wrap text-xs">
+        <div className="mt-2.5 pt-2.5 border-t border-border flex items-center justify-between gap-2 flex-wrap text-xs">
           {/* Priority pills */}
-          <div className="flex items-center gap-1">
-            <span className="text-[11px] text-text-muted mr-1">Priority:</span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] font-semibold text-text-secondary mr-1">Priority:</span>
             {PRIORITIES.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 onClick={() => setPriority(p.id)}
-                className={`px-2 py-0.5 rounded-sm text-[10px] font-bold transition-colors ${
+                className={`min-h-[32px] px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors focus-visible:outline-primary ${
                   priority === p.id
-                    ? "bg-primary text-on-primary"
-                    : "bg-surface-muted text-text-secondary hover:bg-primary-subtle"
+                    ? "bg-primary text-on-primary shadow-sm"
+                    : "bg-surface-muted text-text-secondary hover:bg-surface-raised border border-border"
                 }`}
               >
                 {p.label}
@@ -103,23 +103,23 @@ export default function InlineTaskInput({ onAddTask }) {
 
           {/* Date Picker */}
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1 text-[11px] text-text-muted">
-              <Calendar size={12} />
+            <div className="flex items-center gap-1.5 text-[11px] text-text-secondary">
+              <Calendar size={14} />
               <input
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="bg-surface-raised border border-border text-text rounded px-1.5 py-0.5 text-[11px] outline-none"
+                className="bg-surface-raised border border-border text-text rounded px-2 py-1 text-[11px] outline-none focus-visible:outline-primary"
               />
             </div>
 
             <button
               type="button"
               onClick={() => setIsExpanded(false)}
-              className="text-text-muted hover:text-text p-1"
+              className="w-8 h-8 min-w-[32px] min-h-[32px] rounded-md flex items-center justify-center text-text-muted hover:text-text hover:bg-surface-raised transition-colors focus-visible:outline-primary"
               title="Collapse"
             >
-              <X size={13} />
+              <X size={15} />
             </button>
           </div>
         </div>

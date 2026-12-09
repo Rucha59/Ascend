@@ -109,6 +109,11 @@ export function AuthProvider({ children }) {
           options: {
             redirectTo: redirectUrl,
             skipBrowserRedirect: true,
+            // Do not silently reuse the last Google session after Ascend logout.
+            // This lets users switch accounts from the extension sign-in flow.
+            queryParams: {
+              prompt: "select_account",
+            },
           },
         });
 
@@ -186,14 +191,7 @@ export function AuthProvider({ children }) {
 
         return await completeBackendExchange(accessToken);
       } else {
-        // Fallback for browser testing (Vite preview outside extension)
-        const { error } = await supabase.auth.signInWithOAuth({
-          provider: "google",
-          options: {
-            redirectTo: window.location.origin,
-          },
-        });
-        if (error) throw error;
+        throw new Error("Google sign-in is available in the Ascend Chrome extension.");
       }
     } catch (err) {
       console.error("Google sign-in error:", err);
@@ -224,24 +222,6 @@ export function AuthProvider({ children }) {
     return backendUser;
   };
 
-  /**
-   * Developer login bypass for local testing with an existing backend account token
-   */
-  const devSetToken = async (manualToken, manualUser = null) => {
-    await storage.set(TOKEN_KEY, manualToken);
-    setToken(manualToken);
-    try {
-      const freshUser = await getMe();
-      await storage.set(USER_KEY, freshUser);
-      setUser(freshUser);
-    } catch {
-      if (manualUser) {
-        await storage.set(USER_KEY, manualUser);
-        setUser(manualUser);
-      }
-    }
-  };
-
   const logout = async () => {
     try {
       if (isSupabaseConfigured()) {
@@ -266,7 +246,6 @@ export function AuthProvider({ children }) {
         googleLogin,
         cancelLogin,
         logout,
-        devSetToken,
       }}
     >
       {children}

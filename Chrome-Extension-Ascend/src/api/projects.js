@@ -58,3 +58,21 @@ export async function deleteChecklistItem(projectId, milestoneId, itemId) {
   const response = await api.delete(`/projects/${projectId}/milestones/${milestoneId}/items/${itemId}`);
   return response.data;
 }
+
+export async function reorderMilestones(projectId, orderedIds) {
+  const response = await api.patch(`/projects/${projectId}/milestones/reorder`, { orderedIds });
+  return response.data;
+}
+
+export async function reorderChecklistItems(projectId, milestoneId, orderedIds) {
+  const response = await api.patch(`/projects/${projectId}/milestones/${milestoneId}/items/reorder`, { orderedIds });
+  return response.data;
+}
+
+export async function moveChecklistItem(projectId, milestoneId, itemId, toMilestoneId, position) {
+  const response = await api.patch(`/projects/${projectId}/milestones/${milestoneId}/items/${itemId}/move`, {
+    toMilestoneId,
+    position,
+  });
+  return response.data;
+}

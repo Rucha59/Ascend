@@ -137,19 +137,20 @@ public class ProjectService {
 
     public ProjectResponse deleteChecklistItem(UserPrincipal principal, Long projectId, Long milestoneId, Long itemId) {
         getOwnedProject(principal.getId(), projectId);
-        getOwnedMilestone(projectId, milestoneId);
+        Milestone milestone = getOwnedMilestone(projectId, milestoneId);
         ChecklistItem item = checklistItemRepository.findByIdAndMilestoneId(itemId, milestoneId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Checklist item not found"));
-        System.out.println("Deleting item " + item.getId());
+
+        // Keep both sides of the relationship in sync before flushing. This avoids
+        // serializing a deleted child from the in-memory milestone collection.
+        milestone.getChecklistItems().removeIf(existing -> existing.getId().equals(itemId));
         checklistItemRepository.delete(item);
-        System.out.println(
-                checklistItemRepository.findById(item.getId()).isPresent()
-        );
         entityManager.flush();
         entityManager.clear();
 
         Project project = getOwnedProject(principal.getId(), projectId);
-        return toResponse(project);    }
+        return toResponse(project);
+    }
 
     public ProjectResponse updateChecklistItem(
             UserPrincipal principal,
