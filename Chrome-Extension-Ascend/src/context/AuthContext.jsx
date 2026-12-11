@@ -2,71 +2,86 @@ import React, { createContext, useContext, useEffect, useRef, useState } from "r
 import { storage } from "../lib/storage";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { exchangeOAuthToken, getMe } from "../api/auth";
-import { AUTH_EXPIRED_EVENT } from "../api/client";
+import { AUTH_EXPIRED_EVENT, setSessionToken, TOKEN_KEY } from "../api/client";
 
 const AuthContext = createContext(null);
-const TOKEN_KEY = "ascend_token";
-const USER_KEY = "ascend_user";
+const LEGACY_USER_KEY = "ascend_user";
+const LEGACY_TOKEN_KEY = "ascend_token";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState("");
-  const isAuthenticatingRef = useRef(false);
+  const loginAttempt = useRef(null);
+  const activeToken = useRef(null);
 
-  // Initialize auth state from storage on startup
   useEffect(() => {
+    let mounted = true;
+
+    function invalidate(token) {
+      if (!token || token !== activeToken.current) return;
+      activeToken.current = null;
+      setSessionToken(null);
+      setToken(null);
+      setUser(null);
+    }
+
     async function initAuth() {
       try {
+        await Promise.all([storage.remove(LEGACY_USER_KEY), storage.remove(LEGACY_TOKEN_KEY)]);
         const storedToken = await storage.get(TOKEN_KEY);
-        const storedUser = await storage.get(USER_KEY);
+        if (!mounted || !storedToken) return;
 
-        if (storedToken) {
+        activeToken.current = storedToken;
+        setSessionToken(storedToken);
+        const freshUser = await getMe();
+        if (mounted && storedToken === activeToken.current) {
           setToken(storedToken);
-          if (storedUser) {
-            setUser(storedUser);
-          }
-
-          // Verify token against /api/users/me
-          try {
-            const freshUser = await getMe();
-            setUser(freshUser);
-            await storage.set(USER_KEY, freshUser);
-          } catch (err) {
-            if (err.response?.status === 401) {
-              await storage.remove(TOKEN_KEY);
-              await storage.remove(USER_KEY);
-              setToken(null);
-              setUser(null);
-            }
-          }
+          setUser(freshUser);
         }
       } catch (err) {
-        console.error("Auth init error:", err);
+        if (mounted && activeToken.current) {
+          invalidate(activeToken.current);
+          setAuthError("Could not verify your Ascend session. Please sign in again.");
+        }
       } finally {
-        setLoading(false);
+        if (mounted) setLoading(false);
       }
     }
 
-    initAuth();
-
-    // Listen for 401 session expirations from Axios interceptor
-    const handleAuthExpired = () => {
-      setToken(null);
-      setUser(null);
+    const handleAuthExpired = ({ detail: expiredToken }) => {
+      if (expiredToken !== activeToken.current) return;
+      invalidate(expiredToken);
       setAuthError("Session expired. Please sign in with Google again.");
     };
 
+    const handleChromeStorage = (changes, area) => {
+      if (area === "local") invalidate(changes[TOKEN_KEY]?.oldValue);
+    };
+    const handleLocalStorage = (event) => {
+      if (event.key === TOKEN_KEY) invalidate(event.oldValue);
+    };
+
+    const chromeStorageChanges = globalThis.chrome?.storage?.onChanged;
+    chromeStorageChanges?.addListener(handleChromeStorage);
+    window.addEventListener("storage", handleLocalStorage);
     window.addEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
-    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+    initAuth();
+
+    return () => {
+      mounted = false;
+      chromeStorageChanges?.removeListener(handleChromeStorage);
+      window.removeEventListener("storage", handleLocalStorage);
+      window.removeEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+    };
   }, []);
 
   /**
    * Reset / cancel in-flight sign-in
    */
   const cancelLogin = () => {
-    isAuthenticatingRef.current = false;
+    loginAttempt.current = null;
     setLoading(false);
     setAuthError("");
   };
@@ -76,7 +91,7 @@ export function AuthProvider({ children }) {
    * Uses chrome.identity.launchWebAuthFlow in Chrome Extension environment.
    */
   const googleLogin = async () => {
-    if (isAuthenticatingRef.current) {
+    if (loginAttempt.current) {
       setAuthError(
         "A sign-in request is already in progress. Please check the open Google sign-in window or click Cancel."
       );
@@ -85,7 +100,8 @@ export function AuthProvider({ children }) {
 
     setAuthError("");
     setLoading(true);
-    isAuthenticatingRef.current = true;
+    const attempt = Symbol();
+    loginAttempt.current = attempt;
 
     try {
       const isExtension =
@@ -149,6 +165,7 @@ export function AuthProvider({ children }) {
             }
           );
         });
+        if (loginAttempt.current !== attempt) return;
 
         // 4. Extract token or code from response URL
         const urlObj = new URL(responseUrl);
@@ -164,6 +181,7 @@ export function AuthProvider({ children }) {
 
         let accessToken = hashParams.get("access_token") || queryParams.get("access_token");
         const code = queryParams.get("code") || hashParams.get("code");
+        let googleUser;
 
         // PKCE flow code exchange
         if (!accessToken && code) {
@@ -171,67 +189,68 @@ export function AuthProvider({ children }) {
             await supabase.auth.exchangeCodeForSession(code);
           if (exchangeError) throw exchangeError;
           accessToken = exchangeData?.session?.access_token;
-        }
-
-        // Implicit flow or refreshed session
-        const refreshToken =
-          hashParams.get("refresh_token") || queryParams.get("refresh_token");
-        if (accessToken && refreshToken) {
-          await supabase.auth
-            .setSession({
-              access_token: accessToken,
-              refresh_token: refreshToken,
-            })
-            .catch(() => {});
+          googleUser = exchangeData?.session?.user;
         }
 
         if (!accessToken) {
           throw new Error("Could not retrieve access token from Google sign-in response.");
         }
 
-        return await completeBackendExchange(accessToken);
+        if (!googleUser) {
+          const { data: identity, error: identityError } = await supabase.auth.getUser(accessToken);
+          if (identityError) throw identityError;
+          googleUser = identity.user;
+        }
+
+        if (loginAttempt.current !== attempt) return;
+        const { token: backendToken, user: backendUser } =
+          await exchangeOAuthToken(accessToken, googleUser);
+        if (loginAttempt.current !== attempt) return;
+
+        await storage.set(TOKEN_KEY, backendToken);
+        if (loginAttempt.current !== attempt) return;
+        activeToken.current = backendToken;
+        setSessionToken(backendToken);
+        setToken(backendToken);
+        setUser(backendUser);
+        return backendUser;
       } else {
         throw new Error("Google sign-in is available in the Ascend Chrome extension.");
       }
     } catch (err) {
+      if (loginAttempt.current !== attempt) return;
       console.error("Google sign-in error:", err);
-      setAuthError(err.message || "Google sign-in failed. Please try again.");
-      throw err;
+      const message = err.response?.data?.message || err.message || "Google sign-in failed. Please try again.";
+      setAuthError(message);
+      throw new Error(message, { cause: err });
     } finally {
-      isAuthenticatingRef.current = false;
-      setLoading(false);
+      if (loginAttempt.current === attempt) {
+        loginAttempt.current = null;
+        setLoading(false);
+      }
     }
-  };
-
-  /**
-   * Helper to exchange Supabase token with backend and persist JWT
-   */
-  const completeBackendExchange = async (supabaseAccessToken) => {
-    const authData = await exchangeOAuthToken(supabaseAccessToken);
-    const { token: backendToken, user: backendUser } = authData;
-
-    if (!backendToken) {
-      throw new Error("Backend did not return an Ascend authentication token.");
-    }
-
-    await storage.set(TOKEN_KEY, backendToken);
-    await storage.set(USER_KEY, backendUser);
-
-    setToken(backendToken);
-    setUser(backendUser);
-    return backendUser;
   };
 
   const logout = async () => {
+    const signingOutToken = activeToken.current;
+    activeToken.current = null;
+    setSessionToken(null);
+    setToken(null);
+    setUser(null);
+    setAuthError("");
+    setLoading(true);
+
     try {
-      if (isSupabaseConfigured()) {
-        await supabase.auth.signOut().catch(() => {});
+      if (signingOutToken && signingOutToken === await storage.get(TOKEN_KEY)) {
+        await storage.remove(TOKEN_KEY);
       }
+      if (isSupabaseConfigured()) {
+        await supabase.auth.signOut({ scope: "local" });
+      }
+    } catch {
+      setAuthError("Could not finish signing out. Please sign in again to continue.");
     } finally {
-      await storage.remove(TOKEN_KEY);
-      await storage.remove(USER_KEY);
-      setToken(null);
-      setUser(null);
+      setLoading(false);
     }
   };
 

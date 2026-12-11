@@ -6,6 +6,8 @@ const AVAILABLE_THEMES = [
   { value: "paper", label: "Pink" },
   { value: "dark", label: "Dark" },
   { value: "default", label: "Light" },
+  { value: "deep-seafoam", label: "Deep Seafoam" },
+  { value: "forest-green", label: "Forest Green" },
 ];
 
 function getSystemTheme() {
@@ -25,7 +27,7 @@ export function ThemeProvider({ children }) {
             ? (systemTheme === "dark" ? "dark" : "paper")
             : theme;
 
-    root.classList.remove("paper", "dark");
+    root.classList.remove("paper", "dark", "deep-seafoam", "forest-green");
     root.classList.add(resolvedTheme);
     root.classList.toggle("dark", resolvedTheme === "dark");
 

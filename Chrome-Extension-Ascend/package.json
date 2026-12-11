@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:production": "vite build --mode production",
+    "package": "npm run build:production && node scripts/package-extension.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

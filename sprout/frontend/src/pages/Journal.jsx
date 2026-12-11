@@ -8,6 +8,7 @@ import {
 import { getJournal, saveJournal, uploadJournalImage, deleteJournalImage, getFilledDates } from "../api/journal";
 import { getToday } from "../api/days";
 import AuthImage from "../components/AuthImage";
+import PageHeader from "../components/PageHeader";
 
 // ─────────────────────── constants ───────────────────────
 
@@ -527,10 +528,7 @@ export default function Journal() {
   return (
       <div className="pt-6 pb-12">
         <div className="mb-5">
-          <h1 className="font-display text-2xl font-bold" style={{ color: "var(--text)" }}>Journal</h1>
-          <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
-            Browse your days — tap any past date to read or write.
-          </p>
+          <PageHeader title="Journal" description="Browse your days — tap any past date to read or write." />
         </div>
 
         {/* Two-column layout on wider screens, stacked on mobile */}

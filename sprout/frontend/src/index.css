@@ -115,6 +115,46 @@
   --background: var(--bg);
 }
 
+/* Chrome extension palettes from Chrome-Extension-Ascend/src/styles/theme.css */
+.deep-seafoam {
+  color-scheme: light;
+  --bg:         #DCEAE2;
+  --surface:    #FFFFFF;
+  --surface-2:  #F4F9F6;
+  --surface-3:  #E2EDE7;
+  --border:     #BDD6CA;
+  --text:       #0E332A;
+  --text-muted: #3D6254;
+  --accent:     #0D684E;
+  --accent-fg:  #FFFFFF;
+  --green:      #1B7347;
+  --red:        #B32E33;
+  --blue:       #1B6594;
+  --ring:       #7EA895;
+}
+
+.forest-green {
+  color-scheme: dark;
+  --bg:         #09211C;
+  --surface:    #11352D;
+  --surface-2:  #184439;
+  --surface-3:  #1D4B3F;
+  --border:     #285547;
+  --text:       #F0F8F4;
+  --text-muted: #9DC0B0;
+  --accent:     #39C28F;
+  --accent-fg:  #042118;
+  --green:      #75D6A0;
+  --red:        #FF8585;
+  --blue:       #83BDEB;
+  --ring:       #3E7762;
+}
+
+.dark .ascend-logo-themed,
+.forest-green .ascend-logo-themed {
+  filter: invert(1);
+}
+
 /* ── Base ─────────────────────────────────────────────────── */
 body {
   font-family: "Nunito", system-ui, sans-serif;

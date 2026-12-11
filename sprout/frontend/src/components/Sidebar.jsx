@@ -1,5 +1,6 @@
+import AscendLogo from "./AscendLogo";
 import { NavLink, useNavigate } from "react-router-dom";
-import { Home, ListChecks, ListTodo, FolderKanban, BookOpen, BarChart3, User, LogOut, ArrowUpRight } from "lucide-react";
+import { Home, ListChecks, ListTodo, FolderKanban, BookOpen, BarChart3, User, LogOut } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 const LINKS = [
@@ -26,21 +27,8 @@ export default function Sidebar() {
         background: "var(--surface)",
         borderRight: "1px solid var(--border)"
       }}    >
-      <div className="h-[78px] px-5 flex items-center border-b" style={{ borderColor: "#ddd4c8" }}>
-        <div
-            className="w-9 h-9 rounded-lg flex items-center justify-center"
-            style={{
-              background: "var(--surface-2)",
-              border: "2px solid var(--accent)",
-              boxShadow: "0 4px 12px rgba(192,90,32,0.12)"
-            }}
-        >
-          <ArrowUpRight
-              size={19}
-              color="var(--accent)"
-              strokeWidth={2.8}
-          />
-        </div>
+      <div className="h-[78px] px-5 flex items-center border-b" style={{ borderColor: "var(--border)" }}>
+        <AscendLogo className="w-9 h-9" themed />
 
         <span
             className="ml-3 font-black text-[20px] tracking-[-0.02em]"
@@ -56,7 +44,7 @@ export default function Sidebar() {
             key={to}
             to={to}
             end={end}
-            className="flex items-center gap-3 px-2 py-2 rounded-xl text-[14px] font-medium"
+            className="flex items-center gap-3 px-2 py-2 rounded-xl text-[14px] font-medium hover:bg-[var(--surface-2)] aria-[current=page]:bg-[var(--surface-2)]"
             style={({ isActive }) => ({
               color: isActive ? "var(--accent)" : "var(--text-muted)",
             })}
@@ -70,7 +58,7 @@ export default function Sidebar() {
       <div className="px-4 pb-5 pt-4 border-t grid gap-2" style={{ borderColor: "var(--border)" }}>
         <button
           onClick={handleLogout}
-          className="flex items-center gap-3 px-2 py-2 rounded-xl text-[14px] font-medium text-left"
+          className="flex items-center gap-3 px-2 py-2 rounded-xl text-[14px] font-medium text-left hover:bg-[var(--surface-2)]"
           style={{ color: "var(--text-muted)" }}
         >
           <LogOut size={16} strokeWidth={2.1} />

@@ -1,3 +1,4 @@
+import AscendLogo from "./AscendLogo";
 import { useEffect, useState } from "react";
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -26,12 +27,7 @@ export default function ProtectedRoute() {
           gap: 12,
           background: "var(--bg)",
         }}>
-          <div style={{
-            width: 36, height: 36, borderRadius: 10,
-            background: "var(--logo-bg)",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            fontSize: "1.2rem",
-          }}>↗</div>
+          <AscendLogo className="w-9 h-9" themed />
           <p style={{ color: "var(--text-muted)", fontSize: "0.88rem" }}>Loading Ascend…</p>
         </div>
     );

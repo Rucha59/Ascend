@@ -1,3 +1,4 @@
+import AscendLogo from "../components/AscendLogo";
 import { Link } from "react-router-dom";
 
 export default function Privacy() {
@@ -11,25 +12,7 @@ export default function Privacy() {
                 {/* Header */}
                 <div className="flex items-center justify-between mb-12">
                     <Link to="/" className="flex items-center gap-2.5">
-                        <div
-                            className="w-9 h-9 rounded-xl flex items-center justify-center"
-                            style={{ background: "#d95a2b" }}
-                        >
-                            <svg
-                                width="18"
-                                height="18"
-                                viewBox="0 0 20 20"
-                                fill="none"
-                            >
-                                <path
-                                    d="M4 15L15 4M15 4H8M15 4V11"
-                                    stroke="white"
-                                    strokeWidth="2"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                />
-                            </svg>
-                        </div>
+                        <AscendLogo className="w-9 h-9" />
 
                         <span className="font-display text-lg font-black tracking-widest">
               ASCEND

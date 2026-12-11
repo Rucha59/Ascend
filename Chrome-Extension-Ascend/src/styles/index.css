@@ -75,10 +75,6 @@
     background: var(--color-surface-raised);
   }
 
-  [data-theme="dark"] .ascend-brand-logo {
-    filter: invert(1) brightness(1.8);
-  }
-
   .ascend-card {
     background-color: var(--color-surface);
     color: var(--color-text);

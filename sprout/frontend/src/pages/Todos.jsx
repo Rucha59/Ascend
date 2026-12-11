@@ -174,7 +174,7 @@ export default function Todos() {
     };
 
     return (
-        <div className="pt-6 grid gap-6 pb-10 max-w-2xl">
+        <div className="pt-6 grid gap-6 pb-10 max-w-2xl mx-auto">
             <div>
                 <h1 className="font-display text-2xl font-bold" style={{ color: "var(--text)" }}>To-Do</h1>
                 <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>

@@ -28,6 +28,7 @@ import { getTodayTodos, quickCreateTodo, toggleTodo, toggleChecklistItem, reorde
 import { markHabitLog } from "../api/habits";
 import { getHabitIcon } from "../lib/habitIcons";
 import ChallengeSetupModal from "../components/ChallengeSetupModal";
+import PageHeader from "../components/PageHeader";
 
 /* ─── constants ─── */
 const CYCLE = ["COMPLETED", "MISSED", "SKIPPED"];
@@ -533,7 +534,7 @@ export default function Dashboard() {
     };
 
     return (
-        <div className="pt-8 pb-12 px-8 grid gap-8" style={{ color: "var(--text)" }}>
+        <div className="pt-6 pb-12 px-8 grid gap-8" style={{ color: "var(--text)" }}>
 
             {error && (
                 <p className="text-sm px-3 py-2 rounded-xl" style={{ background: "#FF88AA22", color: "#D1467A" }}>
@@ -556,13 +557,10 @@ export default function Dashboard() {
                         </div>
                     </div>
                     <div style={{ marginLeft: "2rem" }}>
-                        <h1 style={{ fontSize: "clamp(1.8rem,2.5vw,2.5rem)", lineHeight: 1.2, margin: 0 }}>
-                            <span style={{ color: "var(--text-muted)", fontWeight: 500 }}>{greeting},</span>{" "}
-                            <span style={{ color: "var(--text)", fontWeight: 800 }}>{displayName}</span>
-                        </h1>
-                        <p className="italic mt-5" style={{ fontSize: 19, color: "var(--text-muted)", lineHeight: 1.6, maxWidth: 650 }}>
-                            "{quote}"
-                        </p>
+                        <PageHeader
+                            title={`${greeting}, ${displayName}`}
+                            description={<em>"{quote}"</em>}
+                        />
                     </div>
                 </div>
             </section>

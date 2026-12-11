@@ -1,38 +1,11 @@
+import AscendLogo from "../components/AscendLogo";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { ArrowUpRight, Mail, Lock } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
-function getBackendOrigin() {
-  const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
-  return apiUrl.replace(/\/api\/?$/, "");
-}
-
 export default function Login() {
-  const { login, googleLogin } = useAuth();
-  const navigate = useNavigate();
-
-  const [form, setForm] = useState({ username: "", password: "" });
+  const { googleLogin } = useAuth();
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const submit = async (e) => {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
-
-    try {
-      await login(form.username, form.password);
-      navigate("/dashboard");
-    } catch (err) {
-      setError(
-          err.response?.data?.message ||
-          "Couldn't log you in. Check your details and try again."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const signInWithGoogle = async () => {
     try {
@@ -52,25 +25,7 @@ export default function Login() {
           {/* Logo */}
           <div className="flex justify-center mb-8">
             <Link to="/" className="flex items-center gap-2.5">
-              <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center"
-                  style={{ background: "#d95a2b" }}
-              >
-                <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 20 20"
-                    fill="none"
-                >
-                  <path
-                      d="M4 15L15 4M15 4H8M15 4V11"
-                      stroke="white"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                  />
-                </svg>
-              </div>
+              <AscendLogo className="w-10 h-10" />
 
               <span
                   className="font-display text-xl font-black tracking-widest"
@@ -127,7 +82,6 @@ export default function Login() {
                 </div>
             )}
 
-             Google
             <button
                 type="button"
                 onClick={signInWithGoogle}
@@ -160,117 +114,6 @@ export default function Login() {
               Continue with Google
             </button>
 
-             Divider
-            <div className="flex items-center gap-3 my-6">
-              <div className="flex-1 h-px" style={{ background: "#ddd5c8" }} />
-              <span
-                  className="text-xs uppercase tracking-wider"
-                  style={{ color: "#a2968b" }}
-              >
-              or
-            </span>
-              <div className="flex-1 h-px" style={{ background: "#ddd5c8" }} />
-            </div>
-
-            <form onSubmit={submit} className="grid gap-4">
-
-              {/* Email */}
-              <div>
-                <label
-                    className="block text-xs font-semibold mb-2"
-                    style={{ color: "#4a3f35" }}
-                >
-                  Username
-                </label>
-
-                <div className="relative">
-                  <Mail
-                      size={17}
-                      className="absolute left-3.5 top-1/2 -translate-y-1/2"
-                      style={{ color: "#a2968b" }}
-                  />
-
-                  <input
-                      required
-                      placeholder="Username"
-                      value={form.username}
-                      onChange={(e) => setForm({ ...form, username: e.target.value })}
-                      className="w-full pl-10 pr-3 py-3 rounded-xl text-sm outline-none"
-                      style={{
-                        background: "#f2ede6",
-                        border: "1px solid #ddd5c8",
-                        color: "#1c1714",
-                      }}
-                  />
-                </div>
-              </div>
-
-              {/* Password */}
-              <div>
-                <label
-                    className="block text-xs font-semibold mb-2"
-                    style={{ color: "#4a3f35" }}
-                >
-                  Password
-                </label>
-
-                <div className="relative">
-                  <Lock
-                      size={17}
-                      className="absolute left-3.5 top-1/2 -translate-y-1/2"
-                      style={{ color: "#a2968b" }}
-                  />
-
-                  <input
-                      type="password"
-                      required
-                      placeholder="Enter your password"
-                      value={form.password}
-                      onChange={(e) =>
-                          setForm({ ...form, password: e.target.value })
-                      }
-                      className="w-full pl-10 pr-3 py-3 rounded-xl text-sm outline-none transition-all"
-                      style={{
-                        background: "#f2ede6",
-                        border: "1px solid #ddd5c8",
-                        color: "#1c1714",
-                      }}
-                  />
-                </div>
-              </div>
-
-              {/* Submit */}
-              <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl font-display font-bold text-sm mt-2 transition-all hover:-translate-y-0.5 disabled:opacity-60"
-                  style={{
-                    background: "#d95a2b",
-                    color: "#ffffff",
-                    boxShadow: "0 10px 25px rgba(217, 90, 43, 0.18)",
-                  }}
-              >
-                {loading ? "Logging in…" : "Log in"}
-
-                {!loading && <ArrowUpRight size={16} />}
-              </button>
-            </form>
-
-            <div
-                className="mt-7 pt-6 text-center"
-                style={{ borderTop: "1px solid #ddd5c8" }}
-            >
-              <p className="text-sm" style={{ color: "#8a7d72" }}>
-                New to Ascend?{" "}
-                <Link
-                    to="/register"
-                    className="font-semibold hover:underline"
-                    style={{ color: "#d95a2b" }}
-                >
-                  Create your account
-                </Link>
-              </p>
-            </div>
           </div>
 
           {/* Back to homepage */}

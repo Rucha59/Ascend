@@ -10,7 +10,7 @@ import ProjectDetailModal from "../components/projects/ProjectDetailModal";
 import OnboardingTour, { ONBOARDING_STORAGE_KEY } from "../components/onboarding/OnboardingTour";
 import { storage } from "../lib/storage";
 import { getToday } from "../api/days";
-import { markHabitLog } from "../api/habits";
+import { markHabitLog, deleteHabit } from "../api/habits";
 import {
   getTodayTodos,
   quickCreateTodo,
@@ -115,6 +115,33 @@ export default function HomeDashboard() {
       console.error("Failed to mark habit status:", err);
       // Revert on error
       loadDashboardData(true);
+    }
+  };
+
+  const handleEditHabit = (habit) => {
+    setSelectedHabit(habit);
+    setIsHabitModalOpen(true);
+  };
+
+  const handleDeleteHabit = async (habit) => {
+    const habitId = habit?.habitId || habit?.id;
+    if (!habitId || !window.confirm(`Delete “${habit.title}”?`)) return;
+
+    setTodayData((prev) =>
+      prev
+        ? {
+            ...prev,
+            habits: (prev.habits || []).filter((item) => (item.habitId || item.id) !== habitId),
+          }
+        : prev
+    );
+    try {
+      await deleteHabit(habitId);
+      await loadDashboardData(true);
+    } catch (err) {
+      console.error("Failed to delete habit:", err);
+      await loadDashboardData(true);
+      setError("Could not delete habit. Please try again.");
     }
   };
 
@@ -264,6 +291,8 @@ export default function HomeDashboard() {
             <HabitQuickStrip
               habits={todayData?.habits || []}
               onCycleStatus={handleCycleHabitStatus}
+              onEditHabit={handleEditHabit}
+              onDeleteHabit={handleDeleteHabit}
               onOpenAddHabit={() => {
                 setSelectedHabit(null);
                 setIsHabitModalOpen(true);

@@ -6,7 +6,7 @@ import LoginView from "./pages/LoginView";
 import { Loader2 } from "lucide-react";
 
 function RootContent() {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading, token } = useAuth();
 
   if (loading) {
     return (
@@ -19,7 +19,7 @@ function RootContent() {
     );
   }
 
-  return isAuthenticated ? <HomeDashboard /> : <LoginView />;
+  return isAuthenticated ? <HomeDashboard key={token} /> : <LoginView />;
 }
 
 export default function App() {

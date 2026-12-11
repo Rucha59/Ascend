@@ -9,6 +9,7 @@ import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { disconnectCalendar, getCalendarAuthUrl, getCalendarStatus } from "../api/calendar";
 import { getAnalytics } from "../api/analytics";
+import PageHeader from "../components/PageHeader";
 
 // ─── CSS overrides so this page uses the Ascend surface vars correctly ───
 // The provided source used --surface for cards; Ascend uses --surface-card for white cards.
@@ -430,15 +431,8 @@ export default function Profile() {
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
-      <div style={{ paddingBottom: 60, display: "grid", gap: 20, maxWidth: 880 }}>
-
-        {/* Page heading */}
-        <div style={{ marginBottom: 4 }}>
-          <h1 style={{ fontSize: "1.7rem", fontWeight: 800, color: "var(--text)" }}>Profile</h1>
-          <p style={{ fontSize: "0.85rem", color: "var(--text-muted)", marginTop: 5 }}>
-            Manage your account, challenge, appearance, and integrations.
-          </p>
-        </div>
+      <div className="pt-6" style={{ paddingBottom: 60, display: "grid", gap: 20, maxWidth: 880 }}>
+        <PageHeader title="Profile" description="Manage your account, challenge, appearance, and integrations." />
 
         {statusMsg && (
             <div style={{ padding: "10px 14px", borderRadius: 10, fontSize: "0.85rem", background: "var(--surface-2)", border: "1px solid var(--accent)", color: "var(--accent)" }}>

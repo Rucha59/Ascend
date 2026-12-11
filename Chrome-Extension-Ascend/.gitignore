@@ -3,6 +3,7 @@ node_modules/
 
 # Vite production output
 dist/
+*.zip
 
 # Local environment files and secrets
 .env

@@ -4,7 +4,6 @@ import { ThemeProvider } from "./context/ThemeContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
-import Register from "./pages/Register";
 import AuthCallback from "./pages/OAuth2Callback.jsx";
 import Dashboard from "./pages/Dashboard";
 import Habits from "./pages/Habits";
@@ -28,7 +27,7 @@ export default function App() {
               <Route path="/" element={<HomeRoute />} />
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/login" element={<Login />} />
-              <Route path="/register" element={<Register />} />
+              <Route path="/register" element={<Navigate to="/login" replace />} />
               <Route path="/auth/callback" element={<AuthCallback />} />
               <Route
                   path="/auth/supabase-callback"

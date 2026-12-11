@@ -5,6 +5,7 @@ import {
 } from "recharts";
 import { Flame, Award, BookOpen, Target, TrendingUp, CheckCircle2, Calendar } from "lucide-react";
 import { getAnalytics } from "../api/analytics";
+import PageHeader from "../components/PageHeader";
 
 // ─────────────────── palette / constants ───────────────────
 
@@ -268,16 +269,15 @@ export default function Analytics() {
     if (loading) {
         return (
             <div className="pt-6">
-                <h1 className="font-display text-2xl font-bold mb-2" style={{ color: "var(--text)" }}>Analytics</h1>
-                <p style={{ color: C.muted }}>Crunching the numbers…</p>
+                <PageHeader title="Analytics" description="Crunching the numbers…" />
             </div>
         );
     }
     if (error || !data) {
         return (
             <div className="pt-6">
-                <h1 className="font-display text-2xl font-bold mb-2" style={{ color: "var(--text)" }}>Analytics</h1>
-                <p style={{ color: "#D1467A" }}>{error || "No data."}</p>
+                <PageHeader title="Analytics" />
+                <p className="mt-2" style={{ color: "#D1467A" }}>{error || "No data."}</p>
             </div>
         );
     }
@@ -293,10 +293,7 @@ export default function Analytics() {
 
     return (
         <div className="pt-6 pb-14 grid gap-8 max-w-5xl">
-            <div>
-                <h1 className="font-display text-2xl font-bold" style={{ color: "var(--text)" }}>Analytics</h1>
-                <p className="text-sm mt-1" style={{ color: C.muted }}>Your consistency, visualised.</p>
-            </div>
+            <PageHeader title="Analytics" description="Your consistency, visualised." />
 
             {/* ── Streak + key stats ─────────────────── */}
             <section>

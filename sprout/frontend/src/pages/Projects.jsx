@@ -671,7 +671,17 @@ function ProjectCard({ project: initial, onError, onDeleted }) {
         ) : (
           <div className="flex items-start gap-3 mb-3">
             <div className="flex-1 min-w-0">
-              <h3 className="font-display text-lg font-bold" style={{ color: "var(--text)" }}>{project.name}</h3>
+              <h3 className="font-display text-lg font-bold" style={{ color: "var(--text)" }}>
+                <button
+                  type="button"
+                  onClick={() => setOpen(o => !o)}
+                  aria-expanded={open}
+                  className="flex items-center gap-1.5 text-left rounded"
+                >
+                  {open ? <ChevronDown size={16} className="shrink-0" /> : <ChevronRight size={16} className="shrink-0" />}
+                  {project.name}
+                </button>
+              </h3>
               {project.description && (
                 <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>{project.description}</p>
               )}
@@ -704,25 +714,54 @@ function ProjectCard({ project: initial, onError, onDeleted }) {
           <span className="text-xs shrink-0" style={{ color: "var(--text-muted)" }}>
             {project.completedMilestones ?? milestones.filter(m => m.progressPercent === 100).length}/{project.totalMilestones ?? milestones.length} milestones
           </span>
-          <button
-            type="button"
-            onClick={() => setOpen(o => !o)}
-            className="text-xs px-2.5 py-1 rounded-lg shrink-0"
-            style={{ background: "var(--surface-2)", color: "var(--text-muted)", border: "1px solid var(--border)" }}
-          >
-            {open ? "Collapse" : "View milestones"}
-          </button>
         </div>
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(true);
+            setAddingMilestone(true);
+          }}
+          className="flex items-center gap-2 text-sm px-3 py-2 rounded-xl mt-3"
+          style={{ border: "1px dashed var(--border)", color: "var(--text-muted)" }}
+        >
+          <Plus size={14} /> Add milestone
+        </button>
       </div>
 
       {/* Milestones */}
       {open && (
         <div className="px-4 pb-4 grid gap-2" style={{ borderTop: "1px solid var(--border)" }}>
           <div className="pt-3" />
+          {addingMilestone && (
+            <form onSubmit={handleAddMilestone} className="flex items-center gap-2 mt-1">
+              <input
+                autoFocus
+                required
+                value={milestoneForm.name}
+                onChange={e => setMilestoneForm({ ...milestoneForm, name: e.target.value })}
+                placeholder="Milestone name"
+                className="flex-1 text-sm px-3 py-2 rounded-xl outline-none"
+                style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
+              />
+              <input
+                type="date"
+                value={milestoneForm.dueDate}
+                onChange={e => setMilestoneForm({ ...milestoneForm, dueDate: e.target.value })}
+                className="text-sm px-3 py-2 rounded-xl outline-none"
+                style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
+              />
+              <button type="submit" disabled={loadingDetails} className="p-2 rounded-xl disabled:opacity-60" style={{ background: "#8FBE7A22" }}>
+                <Check size={15} color="#8FBE7A" />
+              </button>
+              <button type="button" onClick={() => setAddingMilestone(false)} className="p-2 rounded-xl" style={{ color: "var(--text-muted)" }}>
+                <X size={15} />
+              </button>
+            </form>
+          )}
           {loadingDetails ? (
             <p className="text-sm" style={{ color: "var(--text-muted)" }}>Loading milestones…</p>
           ) : milestones.length === 0 ? (
-            <p className="text-sm" style={{ color: "var(--text-muted)" }}>No milestones yet — add one below.</p>
+            <p className="text-sm" style={{ color: "var(--text-muted)" }}>No milestones yet.</p>
           ) : null}
           <DndContext
             sensors={sensors}
@@ -772,40 +811,6 @@ function ProjectCard({ project: initial, onError, onDeleted }) {
               )}
             </DragOverlay>
           </DndContext>
-
-          {addingMilestone ? (
-            <form onSubmit={handleAddMilestone} className="flex items-center gap-2 mt-1">
-              <input
-                value={milestoneForm.name}
-                onChange={e => setMilestoneForm({ ...milestoneForm, name: e.target.value })}
-                placeholder="Milestone name"
-                className="flex-1 text-sm px-3 py-2 rounded-xl outline-none"
-                style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
-              />
-              <input
-                type="date"
-                value={milestoneForm.dueDate}
-                onChange={e => setMilestoneForm({ ...milestoneForm, dueDate: e.target.value })}
-                className="text-sm px-3 py-2 rounded-xl outline-none"
-                style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
-              />
-              <button type="submit" className="p-2 rounded-xl" style={{ background: "#8FBE7A22" }}>
-                <Check size={15} color="#8FBE7A" />
-              </button>
-              <button type="button" onClick={() => setAddingMilestone(false)} className="p-2 rounded-xl" style={{ color: "var(--text-muted)" }}>
-                <X size={15} />
-              </button>
-            </form>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setAddingMilestone(true)}
-              className="flex items-center gap-2 text-sm px-3 py-2 rounded-xl mt-1"
-              style={{ border: "1px dashed var(--border)", color: "var(--text-muted)" }}
-            >
-              <Plus size={14} /> Add milestone
-            </button>
-          )}
         </div>
       )}
 
@@ -890,7 +895,7 @@ export default function Projects() {
   const handleDeleted = (id) => setProjects(prev => prev.filter(p => p.id !== id));
 
   return (
-    <div className="pt-6 grid gap-6 pb-10 max-w-3xl">
+    <div className="pt-6 grid gap-6 pb-10 max-w-3xl mx-auto">
       <div>
         <h1 className="font-display text-2xl font-bold" style={{ color: "var(--text)" }}>Projects</h1>
         <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>

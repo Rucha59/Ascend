@@ -1,3 +1,4 @@
+import AscendLogo from "../components/AscendLogo";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 
@@ -38,11 +39,7 @@ function DashboardMock() {
                 <div className="w-3 h-3 rounded-full bg-[#fbbf24]" />
                 <div className="w-3 h-3 rounded-full bg-[#4ade80]" />
                 <div className="flex items-center gap-1.5 ml-3">
-                    <div className="w-6 h-6 rounded-lg bg-[#d95a2b] flex items-center justify-center">
-                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                            <path d="M2 9L9 2M9 2H4M9 2V7" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                        </svg>
-                    </div>
+                    <AscendLogo className="w-6 h-6" />
                     <span className="font-display font-bold text-xs text-[#1c1714] tracking-widest">ASCEND</span>
                 </div>
             </div>
@@ -465,11 +462,7 @@ export default function Home() {
             <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? "bg-[#faf7f2]/95 backdrop-blur-md border-b border-[#ddd5c8] shadow-sm" : "bg-transparent"}`}>
                 <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-lg bg-[#d95a2b] flex items-center justify-center animate-pulse-glow">
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                                <path d="M3 12L12 3M12 3H6M12 3V9" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                            </svg>
-                        </div>
+                        <AscendLogo className="w-8 h-8" />
                         <span className="font-display font-black text-lg tracking-widest text-[#1c1714]">ASCEND</span>
                     </div>
                     <div className="hidden md:flex items-center gap-8">
@@ -616,11 +609,7 @@ export default function Home() {
             <footer className="border-t border-[#ddd5c8] bg-[#faf7f2] py-10 px-6">
                 <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
                     <div className="flex items-center gap-2.5">
-                        <div className="w-7 h-7 rounded-lg bg-[#d95a2b] flex items-center justify-center">
-                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                                <path d="M2.5 10.5L10.5 2.5M10.5 2.5H5M10.5 2.5V8" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                            </svg>
-                        </div>
+                        <AscendLogo className="w-7 h-7" />
                         <span className="font-display font-black tracking-widest text-[#1c1714]">ASCEND</span>
                     </div>
                     <p className="text-xs text-[#8a7d72]">© 2026 Ascend. Built for people who show up.</p>

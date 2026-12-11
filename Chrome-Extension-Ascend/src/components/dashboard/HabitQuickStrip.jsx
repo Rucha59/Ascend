@@ -1,9 +1,15 @@
 import React, { useState } from "react";
-import { Plus, Check, Circle, SkipForward, MoreVertical, RotateCcw } from "lucide-react";
+import { Plus, Check, Circle, SkipForward, MoreVertical, RotateCcw, Pencil, Trash2 } from "lucide-react";
 import { getHabitIcon } from "../../lib/habitIcons";
 import StatusPill from "../common/StatusPill";
 
-export default function HabitQuickStrip({ habits = [], onCycleStatus, onOpenAddHabit }) {
+export default function HabitQuickStrip({
+  habits = [],
+  onCycleStatus,
+  onOpenAddHabit,
+  onEditHabit,
+  onDeleteHabit,
+}) {
   const [activeMenuId, setActiveMenuId] = useState(null);
 
   const handleToggleDone = (habit, e) => {
@@ -145,7 +151,30 @@ export default function HabitQuickStrip({ habits = [], onCycleStatus, onOpenAddH
                             setActiveMenuId(null);
                           }}
                         />
-                        <div className="absolute right-0 top-10 w-36 ascend-card p-1.5 z-40 shadow-popover text-[12px] space-y-1">
+                        <div className="absolute right-0 top-10 w-40 ascend-card p-1.5 z-40 shadow-popover text-[12px] space-y-1">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveMenuId(null);
+                              onEditHabit?.(habit);
+                            }}
+                            className="w-full min-h-[36px] flex items-center gap-2 px-2.5 py-1.5 rounded hover:bg-surface-raised text-text font-semibold focus-visible:outline-primary"
+                          >
+                            <Pencil size={14} className="text-primary" />
+                            <span>Edit Habit</span>
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveMenuId(null);
+                              onDeleteHabit?.(habit);
+                            }}
+                            className="w-full min-h-[36px] flex items-center gap-2 px-2.5 py-1.5 rounded hover:bg-danger-surface text-danger font-semibold focus-visible:outline-primary"
+                          >
+                            <Trash2 size={14} />
+                            <span>Delete Habit</span>
+                          </button>
+                          <div className="border-t border-border my-1" />
                           <button
                             onClick={(e) => handleSetStatus(habit.habitId, "COMPLETED", e)}
                             className="w-full min-h-[36px] flex items-center gap-2 px-2.5 py-1.5 rounded hover:bg-surface-raised text-text font-semibold focus-visible:outline-primary"
