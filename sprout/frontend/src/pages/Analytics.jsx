@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-    LineChart, Line, PieChart, Pie, Cell, Legend,
+    LineChart, Line, Cell, Legend,
 } from "recharts";
-import { Flame, Award, BookOpen, Target, TrendingUp, CheckCircle2, Calendar } from "lucide-react";
+import { BookOpen, Calendar } from "lucide-react";
 import { getAnalytics } from "../api/analytics";
 import PageHeader from "../components/PageHeader";
 
@@ -33,27 +33,21 @@ function heatColor(pct) {
 
 // ─────────────────── small components ───────────────────
 
-function StatCard({ icon: Icon, label, value, sub, color = C.peach }) {
+function StatCard({ label, value, sub }) {
     return (
-        <div className="rounded-2xl p-4 flex items-center gap-3"
+        <div className="min-w-0 rounded-xl p-3"
              style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
-            <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
-                 style={{ background: color + "22" }}>
-                <Icon size={20} color={color} />
-            </div>
-            <div>
-                <p className="font-display font-bold text-xl leading-none" style={{ color: C.text }}>{value}</p>
-                <p className="text-xs mt-0.5" style={{ color: C.muted }}>{label}</p>
-                {sub && <p className="text-xs mt-0.5" style={{ color: C.muted }}>{sub}</p>}
-            </div>
+            <p className="text-xs" style={{ color: C.muted }}>{label}</p>
+            <p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: C.text }}>{value}</p>
+            {sub && <p className="text-xs" style={{ color: C.muted }}>{sub}</p>}
         </div>
     );
 }
 
 function SectionTitle({ children }) {
     return (
-        <h2 className="font-display text-sm font-semibold mb-3 uppercase tracking-wider"
-            style={{ color: C.muted }}>{children}</h2>
+        <h2 className="mb-2 text-base font-semibold"
+            style={{ color: C.text }}>{children}</h2>
     );
 }
 
@@ -288,85 +282,55 @@ export default function Analytics() {
         journalEntriesLast30Days, journalEntriesAllTime, heatmap,
         last7Days, last30Days, habitBreakdown, projectProgress } = data;
 
-    const completionSlices = allTimeCompletionPct == null ? [] : [
-        { name: "Completed", value: allTimeCompletionPct, color: C.moss },
-        { name: "Missed",    value: 100 - allTimeCompletionPct, color: "var(--border)" },
-    ];
-
     return (
-        <div className="pt-6 pb-14 grid gap-8 max-w-5xl">
-            <PageHeader title="Analytics" description="Your consistency, visualised." />
+        <div className="mx-auto grid max-w-[1100px] gap-6 pt-6 pb-14">
+            <PageHeader title="Analytics" description="Habit completion, streaks, and journal activity." />
 
-            {/* ── Streak + key stats ─────────────────── */}
-            <section>
-                <SectionTitle>Streaks &amp; Overview</SectionTitle>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    <StatCard icon={Flame}        label="Current streak"    value={`${streaks.currentStreak}d`}  color={C.peach} />
-                    <StatCard icon={Award}        label="Longest streak"    value={`${streaks.longestStreak}d`} sub="Last 365 days" color={C.teal} />
-                    <StatCard icon={CheckCircle2} label="Days completed"    value={streaks.totalCompletedDays} sub="Last 365 days" color={C.moss} />
-                    <StatCard icon={Target}       label="Challenge day"     value={`${streaks.challengeDay}/${streaks.totalChallengeDays}`} color={C.sky} />
-                </div>
+            <section aria-label="Analytics overview" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2">
+                <StatCard label="Habit completion" value={last30DaysCompletionPct == null ? "—" : `${last30DaysCompletionPct}%`} sub="Last 30 days" />
+                <StatCard label="Current streak" value={`${streaks.currentStreak}d`} />
+                <StatCard label="Longest streak" value={`${streaks.longestStreak}d`} sub="Last 365 days" />
+                <StatCard label="Days completed" value={streaks.totalCompletedDays} sub="Last 365 days" />
+                <StatCard label="Challenge day" value={`${streaks.challengeDay}/${streaks.totalChallengeDays}`} />
             </section>
 
-            {/* ── Completion rates ─────────────────────── */}
-            <section>
-                <SectionTitle>Habit Completion Rate</SectionTitle>
-                <div className="rounded-3xl p-5 grid md:grid-cols-2 gap-6"
-                     style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
-                    <div className="grid gap-4">
-                        <PctBar pct={allTimeCompletionPct}   label="Last 365 days"         color={C.peach}  />
-                        <PctBar pct={last30DaysCompletionPct} label="Last 30 days"         color={C.teal}   />
-                        <PctBar pct={last7DaysCompletionPct}  label="Last 7 days"          color={C.moss}   />
-                    </div>
-                    {completionSlices.length > 0 && <div className="flex items-center justify-center">
-                        <div style={{ position: "relative", width: 160, height: 160 }}>
-                            <PieChart width={160} height={160}>
-                                <Pie data={completionSlices} cx={75} cy={75} innerRadius={52} outerRadius={72}
-                                     dataKey="value" paddingAngle={3} startAngle={90} endAngle={-270}>
-                                    {completionSlices.map(entry => <Cell key={entry.name} fill={entry.color} stroke="var(--surface)" strokeWidth={2} />)}
-                                </Pie>
-                            </PieChart>
-                            <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-                                <span className="font-display font-bold text-2xl" style={{ color: C.text }}>{allTimeCompletionPct}%</span>
-                                <span className="text-xs" style={{ color: C.muted }}>last 365 days</span>
-                            </div>
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+                {/* ── Completion rates ─────────────────────── */}
+                <section>
+                    <SectionTitle>Habit Completion Rate</SectionTitle>
+                    <div className="rounded-xl p-4 grid gap-4"
+                         style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
+                        <div className="grid gap-4">
+                            <PctBar pct={allTimeCompletionPct}   label="Last 365 days"         color="var(--accent)"  />
+                            <PctBar pct={last30DaysCompletionPct} label="Last 30 days"         color="var(--accent)"   />
+                            <PctBar pct={last7DaysCompletionPct}  label="Last 7 days"          color="var(--accent)"   />
                         </div>
-                    </div>}
-                    <p className="text-xs md:col-span-2" style={{ color: C.muted }}>
-                        Rates use current schedules from each habit’s creation date, plus recorded activity.
-                        For archived habits, only recorded days are counted.
-                    </p>
-                </div>
-            </section>
+                        <p className="text-xs" style={{ color: C.muted }}>
+                            Rates use current schedules from each habit’s creation date, plus recorded activity.
+                            For archived habits, only recorded days are counted.
+                        </p>
+                    </div>
+                </section>
 
-            {/* ── Heatmap ─────────────────────────────── */}
-            <section>
-                <SectionTitle>Activity Heatmap — last 365 days</SectionTitle>
-                <div className="rounded-3xl p-5" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
-                    <Heatmap data={heatmap} />
-                </div>
-            </section>
-
-            {/* ── Bar charts ──────────────────────────── */}
-            <section className="grid md:grid-cols-2 gap-5">
-                <div>
-                    <SectionTitle>Last 7 days</SectionTitle>
-                    <div className="rounded-3xl p-5" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
+                <section className="min-w-0">
+                    <SectionTitle>Daily completion · Last 7 days</SectionTitle>
+                    <div className="rounded-xl p-4" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
                         <ResponsiveContainer width="100%" height={200}>
                             <BarChart data={last7Days} barSize={24}>
                                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
                                 <XAxis dataKey="label" tick={{ fill: C.muted, fontSize: 11 }} axisLine={false} tickLine={false} />
                                 <YAxis domain={[0, 100]} tick={{ fill: C.muted, fontSize: 11 }} axisLine={false} tickLine={false} unit="%" />
                                 <Tooltip contentStyle={TOOLTIP_STYLE} formatter={v => [`${v}%`, "Completion"]} />
-                                <Bar dataKey="completionPct" fill={C.peach} radius={[6, 6, 0, 0]} />
+                                <Bar dataKey="completionPct" fill="var(--accent)" radius={[6, 6, 0, 0]} />
                             </BarChart>
                         </ResponsiveContainer>
                     </div>
-                </div>
+                </section>
+            </div>
 
-                <div>
-                    <SectionTitle>Last 30 days</SectionTitle>
-                    <div className="rounded-3xl p-5" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
+            <section className="min-w-0">
+                    <SectionTitle>Completion trend · Last 30 days</SectionTitle>
+                    <div className="rounded-xl p-4" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
                         <ResponsiveContainer width="100%" height={200}>
                             <LineChart data={last30Days}>
                                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
@@ -379,6 +343,13 @@ export default function Analytics() {
                             </LineChart>
                         </ResponsiveContainer>
                     </div>
+                </section>
+
+            {/* ── Heatmap ─────────────────────────────── */}
+            <section>
+                <SectionTitle>Activity Heatmap — last 365 days</SectionTitle>
+                <div className="rounded-xl p-4" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
+                    <Heatmap data={heatmap} />
                 </div>
             </section>
 
@@ -386,7 +357,7 @@ export default function Analytics() {
             {habitBreakdown.length > 0 && (
                 <section>
                     <SectionTitle>Habit Breakdown — days completed (last year)</SectionTitle>
-                    <div className="rounded-3xl p-5 grid gap-3"
+                    <div className="rounded-xl p-4 grid gap-3"
                          style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
                         {habitBreakdown.map(h => (
                             <PctBar
@@ -420,7 +391,7 @@ export default function Analytics() {
             {/* ── Journal frequency ────────────────────── */}
             <section>
                 <SectionTitle>Journal Frequency</SectionTitle>
-                <div className="rounded-3xl p-5 grid sm:grid-cols-2 gap-5"
+                <div className="rounded-xl p-4 grid sm:grid-cols-2 gap-5"
                      style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
                     <div className="flex items-center gap-4">
                         <div className="w-14 h-14 rounded-2xl flex items-center justify-center"

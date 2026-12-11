@@ -402,16 +402,16 @@ function EntryEditForm({ date, entry, onSaved, onCancel }) {
             </div>
           </div>
           {preview ? (
-              <div className="markdown-preview text-sm px-3 py-2 rounded-lg" style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text)", minHeight: 100 }}>
+              <div className="markdown-preview text-sm px-3 py-2 rounded-lg" style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text)", minHeight: 240 }}>
                 {form.content ? <ReactMarkdown>{form.content}</ReactMarkdown> : <span style={{ color: "var(--text-muted)" }}>Nothing to preview yet.</span>}
               </div>
           ) : (
               <textarea
-                  rows={5}
+                  rows={10}
                   value={form.content}
                   onChange={e => setForm({ ...form, content: e.target.value })}
                   placeholder="Markdown supported…"
-                  className="w-full text-sm px-3 py-2 rounded-lg resize-none outline-none"
+                  className="w-full text-base leading-relaxed px-3 py-3 rounded-lg resize-y outline-none"
                   style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text)" }}
               />
           )}
@@ -526,7 +526,7 @@ export default function Journal() {
   }
 
   return (
-      <div className="pt-6 pb-12">
+      <div className="mx-auto max-w-[1100px] pt-6 pb-12">
         <div className="mb-5">
           <PageHeader title="Journal" description="Browse your days — tap any past date to read or write." />
         </div>
@@ -535,7 +535,7 @@ export default function Journal() {
         <div className="flex flex-col lg:flex-row gap-5 items-start">
 
           {/* Calendar column */}
-          <div className="w-full lg:w-auto lg:sticky lg:top-6">
+          <div className="w-full lg:w-64 lg:shrink-0 lg:sticky lg:top-6">
             <CalendarPanel
                 selectedDate={selectedDate}
                 todayIso={todayIso}
@@ -544,7 +544,7 @@ export default function Journal() {
           </div>
 
           {/* Entry column */}
-          <div ref={entryPanelRef} className="flex-1 min-w-0">
+          <div ref={entryPanelRef} className="w-full min-w-0 lg:flex-1">
             <div className="rounded-3xl p-5" style={{ background: "var(--surface)", border: "1px solid var(--border)", minHeight: 340 }}>
               {loadingEntry ? (
                   <p className="text-sm" style={{ color: "var(--text-muted)" }}>Loading entry…</p>

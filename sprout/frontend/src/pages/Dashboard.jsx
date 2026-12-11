@@ -446,6 +446,9 @@ export default function Dashboard() {
     const pct   = today?.completionPercentage ?? (totalCount ? Math.round((completedCount * 100) / totalCount) : 0);
     const quote = today?.quote || "Lock in. Make it count.";
     const habits = today?.habits || [];
+    const activeProjects = (analytics?.projectProgress ?? [])
+        .filter(project => project.totalMilestones === 0 || project.completedMilestones < project.totalMilestones)
+        .slice(0, 3);
     const greeting = useMemo(() => GREETINGS[Math.floor(Math.random() * GREETINGS.length)], []);
 
     /* Habit click — optimistic update */
@@ -524,7 +527,9 @@ export default function Dashboard() {
             )}
 
             <header className="grid gap-2 border-b pb-4" style={{ borderColor: "var(--border)" }}>
-                <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{greeting}, {displayName}</h1>
+                <h1 className="text-[clamp(1.875rem,4.5vw,3rem)] font-semibold leading-tight tracking-tight [overflow-wrap:anywhere]">
+                    {greeting}, {displayName}
+                </h1>
                 <blockquote className="text-sm italic" style={{ color: "var(--text-muted)" }}>
                     “{quote}”
                 </blockquote>
@@ -692,6 +697,34 @@ export default function Dashboard() {
                     </div>
                     <ChevronRight size={18} color="var(--text-muted)" />
                 </Link>
+            </section>
+
+            <section className="dashboard-panel" aria-labelledby="dashboard-projects-title">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                    <h2 id="dashboard-projects-title" className="text-base font-semibold tracking-tight">Projects overview</h2>
+                    <Link to="/projects" className="dashboard-manage">View all projects</Link>
+                </div>
+                {activeProjects.length > 0 ? (
+                    <ul className="dashboard-project-list">
+                        {activeProjects.map(project => (
+                            <li key={project.id} className="dashboard-project-row">
+                                <p className="break-words text-sm font-medium">{project.name}</p>
+                                <p className="text-sm tabular-nums" style={{ color: "var(--text-muted)" }}>
+                                    {project.completedMilestones}/{project.totalMilestones} milestones
+                                </p>
+                                {project.deadline && (
+                                    <p className="text-sm tabular-nums" style={{ color: "var(--text-muted)" }}>
+                                        Due <time dateTime={project.deadline}>{project.deadline}</time>
+                                    </p>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                ) : (
+                    <p className="px-4 pb-4 text-sm" style={{ color: "var(--text-muted)" }}>
+                        {loading ? "Loading projects…" : analytics ? "No active projects." : "Project overview is unavailable."}
+                    </p>
+                )}
             </section>
 
             {/* Challenge duration onboarding modal for new / unconfigured users */}

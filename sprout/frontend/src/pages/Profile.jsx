@@ -432,7 +432,7 @@ export default function Profile() {
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
-      <div className="pt-6" style={{ paddingBottom: 60, display: "grid", gap: 20, maxWidth: 880 }}>
+      <div className="mx-auto grid max-w-5xl gap-5 pt-6 pb-14">
         <PageHeader title="Profile" description="Manage your account, challenge, appearance, and integrations." />
 
         {statusMsg && (
@@ -442,10 +442,10 @@ export default function Profile() {
         )}
 
         {/* ── Row 1: Profile + Challenge ── */}
-        <div style={{ display: "grid", gap: 20, gridTemplateColumns: "1.1fr 0.9fr" }}>
+        <div className="grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
 
           <Section
-              title="Profile"
+              title="Personal details"
               action={<Btn small onClick={handleSave}>Save changes</Btn>}
           >
             <form onSubmit={handleSave} style={{ display: "grid", gap: 14 }}>
@@ -562,8 +562,7 @@ export default function Profile() {
         </Section>
         */}
 
-        {/* ── Row 3: Appearance (Connected Accounts commented out) ── */}
-        <div style={{ display: "grid", gap: 20, gridTemplateColumns: "1fr" }}>
+        <div className="grid items-start gap-5 xl:grid-cols-2">
 
           <Section title="Appearance" subtitle="Choose a color scheme and a light or dark mode.">
             <div className="grid gap-4">
@@ -596,58 +595,51 @@ export default function Profile() {
             </div>
           </Section>
 
-          {/* Connected Accounts (commented out)
-          <Section title="Connected Accounts" ...>
-            ...
+          {/* ── Account actions ── */}
+          <Section title="Account controls" subtitle="Manage your session and account data.">
+            <div className="grid gap-2">
+              {/* Change Password (commented out — no backend endpoint yet)
+              <button onClick={() => setPasswordModal(true)} ...>
+                <p>Change Password</p>
+              </button>
+              */}
+
+              <button
+                  type="button"
+                  onClick={handleLogout}
+                  style={{
+                    padding: "16px",
+                    borderRadius: 12,
+                    background: "var(--surface-2)",
+                    border: "1px solid var(--border)",
+                    cursor: "pointer",
+                    textAlign: "left",
+                  }}
+              >
+                <p style={{ fontWeight: 700, fontSize: "0.88rem", color: "var(--text)", display: "flex", alignItems: "center", gap: 7 }}>
+                  <LogOut size={15} /> Sign out
+                </p>
+                <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: 5 }}>Sign out of this device.</p>
+              </button>
+
+              <button
+                  type="button"
+                  onClick={() => { setDeleteError(""); setDeleteModal(true); }}
+                  style={{
+                    padding: "16px",
+                    borderRadius: 12,
+                    background: "color-mix(in srgb, var(--red) 12%, var(--surface-2))",
+                    border: "1px solid var(--red)",
+                    cursor: "pointer",
+                    textAlign: "left",
+                  }}
+              >
+                <p style={{ fontWeight: 700, fontSize: "0.88rem", color: "var(--red)" }}>Delete Account</p>
+                <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: 5 }}>Permanently remove your data.</p>
+              </button>
+            </div>
           </Section>
-          */}
-
         </div>
-
-        {/* ── Account actions ── */}
-        <Section title="Account" subtitle="Manage your session and account data.">
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 10 }}>
-            {/* Change Password (commented out — no backend endpoint yet)
-            <button onClick={() => setPasswordModal(true)} ...>
-              <p>Change Password</p>
-            </button>
-            */}
-
-            <button
-                type="button"
-                onClick={handleLogout}
-                style={{
-                  padding: "16px",
-                  borderRadius: 12,
-                  background: "var(--surface-2)",
-                  border: "1px solid var(--border)",
-                  cursor: "pointer",
-                  textAlign: "left",
-                }}
-            >
-              <p style={{ fontWeight: 700, fontSize: "0.88rem", color: "var(--text)", display: "flex", alignItems: "center", gap: 7 }}>
-                <LogOut size={15} /> Sign out
-              </p>
-              <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: 5 }}>Sign out of this device.</p>
-            </button>
-
-            <button
-                type="button"
-                onClick={() => { setDeleteError(""); setDeleteModal(true); }}
-                style={{
-                  padding: "16px",
-                  borderRadius: 12,
-                  background: "color-mix(in srgb, var(--red) 12%, var(--surface-2))",
-                  border: "1px solid var(--red)",
-                  cursor: "pointer",
-                  textAlign: "left",
-                }}
-            >
-              <p style={{ fontWeight: 700, fontSize: "0.88rem", color: "var(--red)" }}>Delete Account</p>
-              <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: 5 }}>Permanently remove your data.</p>
-            </button>
-          </div>
-        </Section>
 
         {/* ── Modals ── */}
 

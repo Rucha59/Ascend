@@ -1,3 +1,4 @@
+import StatusLabel from "../components/StatusLabel";
 import { useEffect, useState } from "react";
 import { Plus, Trash2, Pencil, X, Check, ChevronLeft, ChevronRight, CheckCircle2, Circle, MinusCircle, XCircle } from "lucide-react";
 import { listHabits, createHabit, updateHabit, deleteHabit, markHabitLog } from "../api/habits";
@@ -62,6 +63,13 @@ function scheduleLabel(h) {
       .map((k) => DAYS_OF_WEEK.find((d) => d.key === k)?.label || k)
       .join(", ");
 }
+
+const HABIT_STATUS_LABELS = {
+  COMPLETED: { label: "Done", tone: "green" },
+  MISSED: { label: "Missed", tone: "red" },
+  SKIPPED: { label: "Skipped" },
+  PENDING: { label: "Pending" },
+};
 
 function StatusIcon({ status }) {
   if (status === "COMPLETED") return <CheckCircle2 size={22} color="#4b7a36" />;
@@ -321,6 +329,7 @@ export default function Habits() {
               <div className="grid gap-2">
                 {dayData.habits.map((h) => {
                   const Icon = getHabitIcon(h.icon);
+                  const status = HABIT_STATUS_LABELS[h.status] ?? HABIT_STATUS_LABELS.PENDING;
                   return (
                       <button
                           key={h.habitId}
@@ -332,6 +341,7 @@ export default function Habits() {
                           <Icon size={17} color={h.color} />
                         </div>
                         <span className="flex-1 min-w-0 text-sm font-medium" style={{ color: "var(--text)" }}>{h.title}</span>
+                        <StatusLabel tone={status.tone}>{status.label}</StatusLabel>
                         <StatusIcon status={h.status} />
                       </button>
                   );

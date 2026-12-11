@@ -52,3 +52,22 @@
 .dashboard-manage:hover {
   background: var(--surface-2);
 }
+
+.dashboard-project-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(7.5rem, auto) minmax(8rem, auto);
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+}
+
+.dashboard-project-list {
+  container-type: inline-size;
+}
+
+@container (width < 420px) {
+  .dashboard-project-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

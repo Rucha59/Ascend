@@ -633,7 +633,7 @@ function ProjectCard({ project: initial, onError, onDeleted }) {
   const deadlineColor = daysLeft !== null && daysLeft < 7 && project.progressPercent < 100 ? "#FF88AA" : "var(--text-muted)";
 
   return (
-    <div className="rounded-3xl overflow-hidden" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
+    <div className="rounded-xl overflow-hidden" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
       {/* Project header */}
       <div className="px-5 pt-5 pb-4">
         {editingProject ? (
@@ -685,12 +685,7 @@ function ProjectCard({ project: initial, onError, onDeleted }) {
               {project.description && (
                 <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>{project.description}</p>
               )}
-              {project.deadline && (
-                <p className="text-xs mt-1 flex items-center gap-1" style={{ color: deadlineColor }}>
-                  <Flag size={11} />
-                  {daysLeft === 0 ? "Due today" : daysLeft < 0 ? `${Math.abs(daysLeft)}d overdue` : `${daysLeft}d left · ${project.deadline}`}
-                </p>
-              )}
+
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               <button type="button" onClick={() => setEditingProject(true)} className="p-1.5 rounded-lg" style={{ color: "var(--text-muted)" }}>
@@ -703,17 +698,22 @@ function ProjectCard({ project: initial, onError, onDeleted }) {
           </div>
         )}
 
-        {/* Overall project progress bar */}
-        <div className="flex items-center gap-3">
-          <div className="flex-1">
-            <ProgressBar pct={project.progressPercent} color={project.progressPercent === 100 ? "#8FBE7A" : "#FF8B6B"} height={8} />
+        <div className="grid gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs tabular-nums" style={{ color: "var(--text-muted)" }}>
+            <span>{project.completedMilestones ?? milestones.filter(m => m.progressPercent === 100).length}/{project.totalMilestones ?? milestones.length} milestones</span>
+            {project.deadline && (
+              <span className="flex items-center gap-1" style={{ color: deadlineColor }}>
+                <Flag size={11} />
+                {daysLeft === 0 ? "Due today" : daysLeft < 0 ? `${Math.abs(daysLeft)}d overdue` : `${daysLeft}d left · ${project.deadline}`}
+              </span>
+            )}
           </div>
-          <span className="font-display text-sm font-bold shrink-0" style={{ color: project.progressPercent === 100 ? "#8FBE7A" : "#FF8B6B" }}>
-            {project.progressPercent}%
-          </span>
-          <span className="text-xs shrink-0" style={{ color: "var(--text-muted)" }}>
-            {project.completedMilestones ?? milestones.filter(m => m.progressPercent === 100).length}/{project.totalMilestones ?? milestones.length} milestones
-          </span>
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <ProgressBar pct={project.progressPercent} color={project.progressPercent === 100 ? "var(--green)" : "var(--accent)"} height={6} />
+            </div>
+            <span className="shrink-0 text-sm font-semibold tabular-nums">{project.progressPercent}%</span>
+          </div>
         </div>
         <button
           type="button"

@@ -1,3 +1,4 @@
+import StatusLabel from "../components/StatusLabel";
 import { useEffect, useState } from "react";
 import { Plus, Trash2, Pencil, X, Check, GripVertical } from "lucide-react";
 import {
@@ -48,7 +49,7 @@ function SortableTodoCard({ id, isEditing, children }) {
     };
 
     return (
-        <div ref={setNodeRef} style={style} className="rounded-2xl p-3.5 group">
+        <div ref={setNodeRef} style={style} className="rounded-xl px-4 py-3 group">
             {children({ attributes, listeners })}
         </div>
     );
@@ -394,6 +395,7 @@ export default function Todos() {
                                                         </p>
                                                         {t.notes && <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>{t.notes}</p>}
                                                         <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                                            <StatusLabel tone={t.completed ? "green" : undefined}>{t.completed ? "Done" : "Pending"}</StatusLabel>
                                                             <span className="text-[11px] px-2 py-0.5 rounded-md font-medium" style={{ color: priorityColor(t.priority), background: priorityColor(t.priority) + "1a" }}>
                                                                 {t.priority}
                                                             </span>
