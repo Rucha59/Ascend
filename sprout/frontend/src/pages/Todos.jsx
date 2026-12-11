@@ -25,7 +25,6 @@ const PRIORITIES = [
     { id: "MEDIUM", label: "Medium", color: "#8FA6FF" },
     { id: "HIGH", label: "High", color: "#FF88AA" },
 ];
-const priorityColor = (p) => PRIORITIES.find((x) => x.id === p)?.color || "var(--text-muted)";
 
 const EMPTY_FORM = { title: "", notes: "", dueDate: "", priority: "MEDIUM", tagsText: "" };
 const toTags = (text) => text.split(",").map((t) => t.trim()).filter(Boolean);
@@ -176,32 +175,50 @@ export default function Todos() {
 
     return (
         <div className="pt-6 grid gap-6 pb-10 max-w-2xl mx-auto">
-            <div>
-                <h1 className="font-display text-2xl font-bold" style={{ color: "var(--text)" }}>To-Do</h1>
-                <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
-                    One-time tasks — separate from your daily habits. Anything due today also shows up on the Dashboard.
-                </p>
-            </div>
+            <header className="grid gap-4 border-b pb-4" style={{ borderColor: "var(--border)" }}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                        <h1 className="font-display text-2xl font-bold">Tasks</h1>
+                        <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
+                            Tasks due today also appear on the Dashboard.
+                        </p>
+                    </div>
+                    {!showCreateForm && (
+                        <button
+                            type="button"
+                            onClick={() => setShowCreateForm(true)}
+                            className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold"
+                            style={{ background: "var(--accent)", color: "var(--accent-fg)" }}
+                        >
+                            <Plus size={16} aria-hidden="true" /> Add task
+                        </button>
+                    )}
+                </div>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Filter tasks">
+                    {[["open", "Open"], ["done", "Done"], ["all", "All"]].map(([id, label]) => (
+                        <button
+                            key={id}
+                            type="button"
+                            onClick={() => setFilter(id)}
+                            aria-pressed={filter === id}
+                            className="rounded-lg border px-3 py-1.5 text-sm"
+                            style={{
+                                background: filter === id ? "var(--surface-2)" : "var(--surface)",
+                                color: filter === id ? "var(--accent)" : "var(--text-muted)",
+                                borderColor: filter === id ? "var(--accent)" : "var(--border)",
+                            }}
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </div>
+            </header>
 
             {error && (
                 <p className="text-sm px-3 py-2 rounded-xl" style={{ background: "#FF88AA22", color: "#D1467A" }}>{error}</p>
             )}
 
-            {!showCreateForm ? (
-                <button
-                    type="button"
-                    onClick={() => setShowCreateForm(true)}
-                    className="flex items-center gap-2 px-5 py-3 rounded-2xl font-semibold transition"
-                    style={{
-                        background: "#FF8B6B",
-                        color: "#3A1F16",
-                        width: "fit-content"
-                    }}
-                >
-                    <Plus size={18} />
-                    Create Task
-                </button>
-            ) : (
+            {showCreateForm && (
                 <form
                     onSubmit={submitCreate}
                     className="rounded-3xl p-5 grid gap-3"
@@ -215,7 +232,9 @@ export default function Todos() {
                     </h2>
 
                     <input
+                        autoFocus
                         required
+                        aria-label="Task title"
                         placeholder="Task title"
                         value={form.title}
                         onChange={(e) => setForm({ ...form, title: e.target.value })}
@@ -288,23 +307,6 @@ export default function Todos() {
                 </form>
             )}
 
-            <div className="flex gap-2">
-                {[["open", "Open"], ["done", "Done"], ["all", "All"]].map(([id, label]) => (
-                    <button
-                        key={id}
-                        onClick={() => setFilter(id)}
-                        className="text-sm px-3.5 py-1.5 rounded-full"
-                        style={{
-                            background: filter === id ? "#FF8B6B" : "var(--surface-2)",
-                            color: filter === id ? "#3A1F16" : "var(--text-muted)",
-                            border: "1px solid " + (filter === id ? "#FF8B6B" : "var(--border)"),
-                        }}
-                    >
-                        {label}
-                    </button>
-                ))}
-            </div>
-
             {loading ? (
                 <p style={{ color: "var(--text-muted)" }}>Loading…</p>
             ) : todos.length === 0 ? (
@@ -315,6 +317,7 @@ export default function Todos() {
                         <div className="grid gap-2">
                             {todos.map((t) => {
                                 const isEditing = editingId === t.id;
+                                const priority = PRIORITIES.find(option => option.id === t.priority)?.label;
                                 return (
                                     <SortableTodoCard key={t.id} id={t.id} isEditing={isEditing}>
                                         {({ attributes, listeners }) =>
@@ -387,29 +390,20 @@ export default function Todos() {
                                                         </div>
                                                     </button>
                                                     <div className="flex-1 min-w-0">
-                                                        <p
-                                                            className="text-sm font-medium"
-                                                            style={{ color: t.completed ? "var(--text-muted)" : "var(--text)", textDecoration: t.completed ? "line-through" : "none" }}
-                                                        >
-                                                            {t.title}
-                                                        </p>
-                                                        {t.notes && <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>{t.notes}</p>}
-                                                        <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                                                            <p className={`min-w-0 break-words text-base font-semibold ${t.completed ? "line-through" : ""}`}>
+                                                                {t.title}
+                                                            </p>
                                                             <StatusLabel tone={t.completed ? "green" : undefined}>{t.completed ? "Done" : "Pending"}</StatusLabel>
-                                                            <span className="text-[11px] px-2 py-0.5 rounded-md font-medium" style={{ color: priorityColor(t.priority), background: priorityColor(t.priority) + "1a" }}>
-                                                                {t.priority}
-                                                            </span>
-                                                            {t.dueDate && (
-                                                                <span className="text-[11px] px-2 py-0.5 rounded-md" style={{ color: "var(--text-muted)", background: "var(--surface-2)" }}>
-                                                                    Due {t.dueDate}
-                                                                </span>
-                                                            )}
-                                                            {(t.tags || []).map((tag) => (
-                                                                <span key={tag} className="text-[11px] px-2 py-0.5 rounded-md" style={{ color: "var(--text-muted)", background: "var(--surface-2)" }}>
-                                                                    #{tag}
-                                                                </span>
-                                                            ))}
                                                         </div>
+                                                        {(t.dueDate || priority || t.tags?.length > 0) && (
+                                                            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs" style={{ color: "var(--text-muted)" }}>
+                                                                {t.dueDate && <span>Due <time dateTime={t.dueDate}>{t.dueDate}</time></span>}
+                                                                {priority && <span>{priority} priority</span>}
+                                                                {(t.tags || []).map(tag => <span key={tag} className="break-all">#{tag}</span>)}
+                                                            </div>
+                                                        )}
+                                                        {t.notes && <p className="mt-1 break-words text-sm" style={{ color: "var(--text-muted)" }}>{t.notes}</p>}
                                                     </div>
                                                     <button type="button" onClick={() => startEdit(t)} className="p-1.5 rounded-lg shrink-0" style={{ color: "var(--text-muted)" }} aria-label="Edit">
                                                         <Pencil size={15} />

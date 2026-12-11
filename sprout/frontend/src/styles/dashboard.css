@@ -55,7 +55,7 @@
 
 .dashboard-project-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(7.5rem, auto) minmax(8rem, auto);
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 1fr) minmax(7rem, auto);
   align-items: baseline;
   gap: 4px 16px;
   padding: 12px 16px;

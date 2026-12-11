@@ -709,9 +709,23 @@ export default function Dashboard() {
                         {activeProjects.map(project => (
                             <li key={project.id} className="dashboard-project-row">
                                 <p className="break-words text-sm font-medium">{project.name}</p>
-                                <p className="text-sm tabular-nums" style={{ color: "var(--text-muted)" }}>
-                                    {project.completedMilestones}/{project.totalMilestones} milestones
-                                </p>
+                                <div className="grid min-w-0 gap-1.5 text-sm tabular-nums">
+                                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                                        <p style={{ color: "var(--text-muted)" }}>
+                                            {project.completedMilestones}/{project.totalMilestones} milestones
+                                        </p>
+                                        <span className="font-medium" aria-hidden="true">{project.progressPercent}%</span>
+                                    </div>
+                                    <div
+                                        role="progressbar"
+                                        aria-label={`${project.name} progress`}
+                                        aria-valuenow={project.progressPercent}
+                                        className="h-1.5 overflow-hidden rounded-full"
+                                        style={{ background: "var(--surface-2)" }}
+                                    >
+                                        <div className="h-full rounded-full" style={{ width: `${project.progressPercent}%`, background: "var(--accent)" }} />
+                                    </div>
+                                </div>
                                 {project.deadline && (
                                     <p className="text-sm tabular-nums" style={{ color: "var(--text-muted)" }}>
                                         Due <time dateTime={project.deadline}>{project.deadline}</time>
