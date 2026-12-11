@@ -5,6 +5,6 @@ public record WeeklyBarResponse(
         String label,      // e.g. "Mon", "Tue" or "Aug 1"
         int completedHabits,
         int totalHabits,
-        int completionPct,
+        Integer completionPct,
         boolean hasJournalEntry
 ) {}

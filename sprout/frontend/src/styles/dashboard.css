@@ -1,0 +1,54 @@
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap");
+
+.dashboard-page {
+  font-family: "Geist", system-ui, sans-serif;
+}
+
+.dashboard-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.dashboard-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+
+.dashboard-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 115px), 1fr));
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+}
+
+.dashboard-metrics dt {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.dashboard-metrics dd {
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.dashboard-manage {
+  border-radius: 6px;
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 5px 8px;
+}
+
+.dashboard-manage:hover {
+  background: var(--surface-2);
+}

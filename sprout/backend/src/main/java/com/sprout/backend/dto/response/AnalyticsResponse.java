@@ -4,9 +4,9 @@ import java.util.List;
 
 public record AnalyticsResponse(
         StreakResponse streaks,
-        int allTimeCompletionPct,
-        int last7DaysCompletionPct,
-        int last30DaysCompletionPct,
+        Integer allTimeCompletionPct,
+        Integer last7DaysCompletionPct,
+        Integer last30DaysCompletionPct,
         long journalEntriesLast30Days,
         long journalEntriesAllTime,
         List<HeatmapDayResponse> heatmap,      // last 365 days

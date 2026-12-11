@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
     ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight,
-    Circle, Clock3, FolderKanban, GripVertical, MinusCircle, Plus, Target,
+    Circle, FolderKanban, GripVertical, MinusCircle, Plus,
     TrendingUp, X,
 } from "lucide-react";
 import {
@@ -28,7 +28,7 @@ import { getTodayTodos, quickCreateTodo, toggleTodo, toggleChecklistItem, reorde
 import { markHabitLog } from "../api/habits";
 import { getHabitIcon } from "../lib/habitIcons";
 import ChallengeSetupModal from "../components/ChallengeSetupModal";
-import PageHeader from "../components/PageHeader";
+import "../styles/dashboard.css";
 
 /* ─── constants ─── */
 const CYCLE = ["COMPLETED", "MISSED", "SKIPPED"];
@@ -44,66 +44,47 @@ const GREETINGS = [
 
 /* ─── ProgressRing ─── */
 function ProgressRing({ pct }) {
-    const size = 212, stroke = 14;
+    const size = 108, stroke = 8;
     const r = size / 2 - stroke / 2;
     const c = 2 * Math.PI * r;
     return (
-        <div className="relative" style={{ width: size, height: size }}>
+        <div className="relative shrink-0" style={{ width: size, height: size }} aria-hidden="true">
             <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-                <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="#e5ded2" strokeWidth={stroke} />
+                <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="var(--surface-2)" strokeWidth={stroke} />
                 <circle
                     cx={size/2} cy={size/2} r={r} fill="none"
-                    stroke="#C85C22" strokeWidth={stroke}
+                    stroke="var(--accent)" strokeWidth={stroke} opacity={pct > 0 ? 1 : 0}
                     strokeDasharray={c} strokeDashoffset={c - (c * pct) / 100}
                     strokeLinecap="round"
                     transform={`rotate(-90 ${size/2} ${size/2})`}
                 />
             </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-black tracking-[-0.05em]" style={{ color: "#C85C22", fontSize: 54, lineHeight: 1 }}>
-          {Math.round(pct)}%
-        </span>
-                <span className="mt-1 text-[12px] font-semibold tracking-[0.28em]" style={{ color: "var(--text-muted)" }}>
-          DONE
-        </span>
+            <div className="absolute inset-0 flex items-center justify-center">
+                <span className="text-2xl font-semibold tabular-nums" style={{ color: "var(--text)" }}>
+                    {Math.round(pct)}%
+                </span>
             </div>
-        </div>
-    );
-}
-
-/* ─── StatCard ─── */
-function StatCard({ icon: Icon, value, label }) {
-    return (
-        <div
-            className="rounded-3xl p-4 md:p-5"
-            style={{
-                background: "var(--surface)",
-                border: "1px solid var(--border)"
-            }}
-        >            <Icon size={18} color="#C85C22" />
-            <div className="mt-6 font-black text-[28px] tracking-[-0.05em]" style={{ color: "var(--text)" }}>{value}</div>
-            <div className="mt-1 text-[12px] font-bold tracking-[0.22em]" style={{ color: "var(--text)" }}>{label}</div>
         </div>
     );
 }
 
 /* ─── Habit status + pill ─── */
 function HabitStatusIcon({ status }) {
-    if (status === "COMPLETED") return <CheckCircle2 size={26} color="#4b7a36" />;
+    if (status === "COMPLETED") return <CheckCircle2 size={26} color="var(--green)" />;
     if (status === "SKIPPED")   return <MinusCircle  size={26} color="var(--text-muted)" />;
-    return <Circle size={26} color="#d0c6b7" />;
+    return <Circle size={26} color="var(--text-muted)" />;
 }
 
 function StatusPill({ status }) {
     const map = {
-        COMPLETED: { bg: "#fde3d4", fg: "#C85C22", label: "DONE" },
-        PENDING:   { bg: "#e8e1fb", fg: "#5f49d6", label: "GO"   },
-        SKIPPED:   { bg: "#e8e3da", fg: "#8b8174", label: "SKIP" },
-        MISSED:    { bg: "#e8e3da", fg: "#8b8174", label: "MISS" },
+        COMPLETED: { bg: "var(--surface-2)", fg: "var(--green)", label: "Done" },
+        PENDING:   { bg: "var(--surface-2)", fg: "var(--text-muted)", label: "Pending" },
+        SKIPPED:   { bg: "var(--surface-2)", fg: "var(--text-muted)", label: "Skipped" },
+        MISSED:    { bg: "var(--surface-2)", fg: "var(--red)", label: "Missed" },
     };
     const pill = map[status] || map.PENDING;
     return (
-        <span className="px-3 py-1 rounded-full text-[12px] font-bold" style={{ background: pill.bg, color: pill.fg }}>
+        <span className="shrink-0 rounded px-1.5 py-0.5 text-xs font-medium" style={{ background: pill.bg, color: pill.fg }}>
       {pill.label}
     </span>
     );
@@ -112,7 +93,7 @@ function StatusPill({ status }) {
 /* ─── Task priority label ─── */
 function TaskPriority({ priority }) {
     if (priority === "HIGH")
-        return <span className="text-[13px] font-bold" style={{ color: "#C85C22" }}>HIGH</span>;
+        return <span className="text-[13px] font-bold" style={{ color: "var(--accent)" }}>HIGH</span>;
     if (priority === "MEDIUM" || priority === "MED")
         return <span className="text-[13px] font-bold" style={{ color: "#7a6f64" }}>MED</span>;
     if (priority === "LOW")
@@ -129,7 +110,7 @@ function QuickAddTodo({ onAdded }) {
     const inputRef = useRef(null);
 
     const PRI_OPTS = [
-        { id: "HIGH",   label: "High",   bg: "#fde3d4", fg: "#C85C22" },
+        { id: "HIGH",   label: "High",   bg: "var(--surface-2)", fg: "var(--accent)" },
         { id: "MEDIUM", label: "Medium", bg: "#e8e1fb", fg: "#5f49d6" },
         { id: "LOW",    label: "Low",    bg: "#e8e3da", fg: "#8b8174" },
     ];
@@ -156,14 +137,14 @@ function QuickAddTodo({ onAdded }) {
         return (
             <button
                 onClick={openForm}
-                className="w-full rounded-[18px] px-4 py-3 flex items-center gap-3 text-[15px] font-semibold transition-colors"
+                className="w-full rounded-lg px-4 py-3 flex items-center gap-3 text-[15px] font-semibold transition-colors"
                 style={{
                     border: "1.5px dashed var(--border)",
                     background: "transparent",
                     color: "var(--text-muted)",
                     cursor: "pointer",
                 }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = "#C85C22"; e.currentTarget.style.color = "#C85C22"; }}
+                onMouseEnter={e => { e.currentTarget.style.borderColor = "var(--accent)"; e.currentTarget.style.color = "var(--accent)"; }}
                 onMouseLeave={e => { e.currentTarget.style.borderColor = "var(--border)"; e.currentTarget.style.color = "var(--text-muted)"; }}
             >
                 <Plus size={16} />
@@ -175,8 +156,8 @@ function QuickAddTodo({ onAdded }) {
     return (
         <form
             onSubmit={submit}
-            className="rounded-[18px] px-4 py-4 grid gap-3"
-            style={{ background: "var(--surface)", border: "1.5px solid #C85C22" }}
+            className="rounded-lg px-4 py-4 grid gap-3"
+            style={{ background: "var(--surface)", border: "1.5px solid var(--accent)" }}
         >
             <input
                 ref={inputRef}
@@ -225,7 +206,7 @@ function QuickAddTodo({ onAdded }) {
                     disabled={!title.trim() || saving}
                     className="px-5 py-1.5 rounded-full text-[13px] font-bold"
                     style={{
-                        background: title.trim() && !saving ? "#C85C22" : "var(--surface-2)",
+                        background: title.trim() && !saving ? "var(--accent)" : "var(--surface-2)",
                         color: title.trim() && !saving ? "#fff" : "var(--text-muted)",
                         border: "none",
                         cursor: title.trim() && !saving ? "pointer" : "not-allowed",
@@ -254,10 +235,10 @@ function TodoRow({ item, onToggleTask, onToggleChecklist }) {
     if (item.source === "MILESTONE") {
         return (
             <div
-                className="rounded-[18px] px-4 py-3 flex items-center gap-3"
+                className="rounded-lg px-4 py-3 flex items-center gap-3"
                 style={{ background: "#fef3ec", border: "1.5px solid #e8a87c" }}
             >
-                <FolderKanban size={17} color="#C85C22" style={{ flexShrink: 0 }} />
+                <FolderKanban size={17} color="var(--accent)" style={{ flexShrink: 0 }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                     <span className="font-bold text-[16px]" style={{ color: "var(--text)" }}>{item.title}</span>
                     {item.projectName && (
@@ -266,7 +247,7 @@ function TodoRow({ item, onToggleTask, onToggleChecklist }) {
                 </div>
                 <span
                     className="px-3 py-1 rounded-full text-[11px] font-bold tracking-wider shrink-0"
-                    style={{ background: "#C85C22", color: "#fff" }}
+                    style={{ background: "var(--accent)", color: "var(--accent-fg)" }}
                 >
           MILESTONE
         </span>
@@ -278,7 +259,7 @@ function TodoRow({ item, onToggleTask, onToggleChecklist }) {
     if (item.source === "CHECKLIST") {
         return (
             <div
-                className="rounded-[18px] flex items-center gap-4"
+                className="rounded-lg flex items-center gap-4"
                 style={{
                     background: "var(--surface)",
                     border: "1px solid var(--border)",
@@ -325,10 +306,10 @@ function TodoRow({ item, onToggleTask, onToggleChecklist }) {
             : "";
         return (
             <div
-                className="rounded-[18px] px-4 py-3 flex items-center gap-4"
+                className="rounded-lg px-4 py-3 flex items-center gap-4"
                 style={{ background: "var(--surface)", border: "1px solid var(--border)" }}
             >
-        <span className="text-[13px] font-bold shrink-0" style={{ color: "#C85C22", minWidth: 56 }}>
+        <span className="text-[13px] font-bold shrink-0" style={{ color: "var(--accent)", minWidth: 56 }}>
           {time}
         </span>
                 <span className="flex-1 text-[17px]" style={{ color: "var(--text)" }}>{item.title}</span>
@@ -346,7 +327,7 @@ function TodoRow({ item, onToggleTask, onToggleChecklist }) {
     return (
         <div
             ref={setNodeRef}
-            className="rounded-[18px] px-4 py-3 flex items-center gap-3 group"
+            className="rounded-lg px-4 py-3 flex items-center gap-3 group"
             style={{
                 background: "var(--surface)",
                 border: "1px solid var(--border)",
@@ -454,7 +435,7 @@ export default function Dashboard() {
 
     /* Derived values */
     const displayName = useMemo(
-        () => (user?.name || "YOU").split(" ")[0].toUpperCase(),
+        () => (user?.name || "you").trim().split(/\s+/)[0] || "you",
         [user]
     );
     const streak    = analytics?.streaks?.currentStreak ?? 0;
@@ -534,7 +515,7 @@ export default function Dashboard() {
     };
 
     return (
-        <div className="pt-6 pb-12 px-8 grid gap-8" style={{ color: "var(--text)" }}>
+        <div className="dashboard-page mx-auto grid w-full max-w-[1100px] gap-5 pt-6 pb-12" style={{ color: "var(--text)" }}>
 
             {error && (
                 <p className="text-sm px-3 py-2 rounded-xl" style={{ background: "#FF88AA22", color: "#D1467A" }}>
@@ -542,113 +523,157 @@ export default function Dashboard() {
                 </p>
             )}
 
-            {/* ── Hero: Day circle + greeting + quote ── */}
-            <section className="max-w-[1100px] mx-auto w-full px-8">
-                <div className="flex items-center gap-20">
-                    <div className="flex-shrink-0">
-                        <div style={{
-                            width: 150, height: 150, minWidth: 150, borderRadius: "50%",
-                            background: "var(--surface)", border: "3px solid #C85C22",
-                            boxShadow: "0 10px 25px rgba(200,92,34,0.10)",
-                            display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-                        }}>
-                            <span style={{ fontSize: 23, letterSpacing: "0.25em", color: "#8e8375", fontWeight: 600 }}>DAY</span>
-                            <span style={{ fontSize: 72, fontWeight: 900, color: "#C85C22", lineHeight: 1 }}>{dayNumber}</span>
-                        </div>
-                    </div>
-                    <div style={{ marginLeft: "2rem" }}>
-                        <PageHeader
-                            title={`${greeting}, ${displayName}`}
-                            description={<em>"{quote}"</em>}
-                        />
-                    </div>
-                </div>
-            </section>
+            <header className="grid gap-2 border-b pb-4" style={{ borderColor: "var(--border)" }}>
+                <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{greeting}, {displayName}</h1>
+                <blockquote className="text-sm italic" style={{ color: "var(--text-muted)" }}>
+                    “{quote}”
+                </blockquote>
+            </header>
 
-            {/* ── Stat cards ── */}
-            <section className="grid gap-3 md:grid-cols-3 max-w-[1100px] mx-auto w-full">
-                <StatCard icon={TrendingUp} value={`${streak}d`}            label="STREAK" />
-                <StatCard icon={Target}     value={`${dayNumber}/${totalDays}`} label="DAY" />
-                <StatCard icon={Clock3}     value={`${completedCount}/${totalCount}`} label="HABITS" />
-            </section>
-
-            {/* ── Progress ring card ── */}
-            <section className="rounded-[28px] p-6 md:p-8 max-w-[1100px] mx-auto w-full" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
-                <div className="grid gap-6 md:grid-cols-[230px_1fr] items-center">
-                    <div className="flex justify-center"><ProgressRing pct={pct} /></div>
+            <section className="dashboard-overview dashboard-panel" aria-label="Today at a glance">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
+                    <ProgressRing pct={pct} />
                     <div>
-                        <h2 className="font-black tracking-[-0.05em]" style={{ fontSize: "clamp(1.5rem,2.5vw,2rem)" }}>
-                            {completedCount} of {totalCount} done
-                        </h2>
-                        <p className="mt-2 text-[18px]" style={{ color: "var(--text-muted)" }}>
-                            {totalCount - completedCount > 0 ? `${totalCount - completedCount} habits left today.` : "All done for today! 🎉"}
+                        <h2 className="text-sm font-medium" style={{ color: "var(--text-muted)" }}>Habits today</h2>
+                        <p className="text-2xl font-semibold tabular-nums">{completedCount} of {totalCount}</p>
+                        <p className="text-sm" style={{ color: "var(--text-muted)" }}>
+                            {totalCount ? `${Math.round(pct)}% complete` : "No habits scheduled"}
                         </p>
-                        <div className="mt-5 h-2 rounded-full overflow-hidden" style={{ background: "var(--surface-2)" }}>
-                            <div className="h-full rounded-full" style={{ width: `${pct}%`, background: "#C85C22" }} />
-                        </div>
-                        <blockquote className="mt-6 pl-4 border-l-2 italic text-[17px]" style={{ borderColor: "#C85C22", color: "var(--text-muted)" }}>
-                            "Every day is a chance to outperform yesterday."
-                        </blockquote>
                     </div>
                 </div>
+                <dl className="dashboard-metrics">
+                    <div>
+                        <dt>Challenge day</dt>
+                        <dd>{dayNumber} / {totalDays}</dd>
+                    </div>
+                    <div>
+                        <dt>Current streak</dt>
+                        <dd>{streak} {streak === 1 ? "day" : "days"}</dd>
+                    </div>
+                </dl>
             </section>
 
-            {/* ── Today's Habits ── */}
-            <section className="max-w-[1100px] mx-auto w-full grid gap-4">
-                <div className="flex items-center justify-between">
-                    <h2 className="font-black tracking-[-0.05em]" style={{ fontSize: "clamp(1.5rem,2.5vw,2rem)" }}>
-                        TODAY'S HABITS
-                    </h2>
-                    <Link to="/habits" className="px-4 py-2 rounded-full text-[14px] font-semibold"
-                          style={{ border: "1px solid #dbcfbf", color: "#C85C22", background: "var(--surface)" }}>
-                        + Manage
-                    </Link>
-                </div>
+            <div className="dashboard-lists">
+                {/* ── Today's Habits ── */}
+                <section className="dashboard-panel grid min-w-0 content-start gap-3 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-base font-semibold tracking-tight">
+                            Today’s habits
+                        </h2>
+                        <Link to="/habits" className="dashboard-manage">
+                            Manage
+                        </Link>
+                    </div>
 
-                <div className="grid gap-3">
-                    {habits.length === 0 && (
-                        <div className="rounded-[20px] px-4 py-8 text-center" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
-                            <p style={{ color: "var(--text-muted)" }}>No habits yet.</p>
-                            <Link to="/habits" className="inline-block mt-3 px-5 py-2 rounded-full text-[14px] font-bold"
-                                  style={{ background: "#C85C22", color: "#fff" }}>
-                                Add a habit
-                            </Link>
-                        </div>
-                    )}
-                    {habits.map(habit => {
-                        const Icon = getHabitIcon(habit.icon);
-                        const done = habit.status === "COMPLETED";
-                        return (
-                            <div key={habit.habitId} className="rounded-[20px] px-4 py-3 flex items-center gap-4"
-                                 style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
-                                <button onClick={() => handleHabitClick(habit)} className="shrink-0" aria-label="Toggle habit"
-                                        style={{ background: "none", border: "none", cursor: "pointer", padding: 0 }}>
-                                    <HabitStatusIcon status={habit.status} />
-                                </button>
-                                <span className="w-3 h-3 rounded-full shrink-0" style={{ background: habit.color }} />
-                                <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: "var(--surface-2)" }}>
-                                    <Icon size={16} color={habit.color} />
-                                </div>
-                                <p className={`flex-1 text-[17px] ${done ? "line-through" : ""}`} style={{ color: done ? "var(--text-muted)" : "var(--text)" }}>
-                                    {habit.title}
-                                </p>
-                                <StatusPill status={habit.status} />
-                                <div className="flex items-center gap-1 text-[14px]" style={{ color: "#c85c22" }}>
-                                    <span>🔥</span>
-                                    <span className="font-semibold">{habit.streak ?? 0}</span>
-                                </div>
+                    <div className="grid gap-3">
+                        {habits.length === 0 && (
+                            <div className="rounded-lg px-4 py-8 text-center" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
+                                <p style={{ color: "var(--text-muted)" }}>No habits yet.</p>
+                                <Link to="/habits" className="inline-block mt-3 px-5 py-2 rounded-full text-[14px] font-bold"
+                                      style={{ background: "var(--accent)", color: "var(--accent-fg)" }}>
+                                    Add a habit
+                                </Link>
                             </div>
-                        );
-                    })}
-                </div>
-            </section>
+                        )}
+                        {habits.map(habit => {
+                            const Icon = getHabitIcon(habit.icon);
+                            const done = habit.status === "COMPLETED";
+                            return (
+                                <div key={habit.habitId} className="rounded-lg px-3 py-2.5 flex items-center gap-2"
+                                     style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
+                                    <button onClick={() => handleHabitClick(habit)} className="shrink-0" aria-label={`Change status for ${habit.title}`}
+                                            style={{ background: "none", border: "none", cursor: "pointer", padding: 0 }}>
+                                        <HabitStatusIcon status={habit.status} />
+                                    </button>
+                                    <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: "var(--surface-2)" }}>
+                                        <Icon size={16} color={habit.color} />
+                                    </div>
+                                    <p className={`min-w-0 flex-1 break-words text-sm ${done ? "line-through" : ""}`} style={{ color: done ? "var(--text-muted)" : "var(--text)" }}>
+                                        {habit.title}
+                                    </p>
+                                    <StatusPill status={habit.status} />
+                                </div>
+                            );
+                        })}
+                    </div>
+                </section>
+
+                {/* ── Today's Tasks ── */}
+                <section className="dashboard-panel grid min-w-0 content-start gap-3 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-base font-semibold tracking-tight">
+                            Today’s tasks
+                        </h2>
+                        <Link to="/todos" className="dashboard-manage">
+                            Manage
+                        </Link>
+                    </div>
+
+                    <div className="grid gap-3">
+
+                        {/* 1 — User tasks */}
+                        <DndContext sensors={todoSensors} collisionDetection={closestCenter} onDragEnd={handleTaskDragEnd}>
+                            <SortableContext items={taskRows.map(i => `task-${i.taskId}`)} strategy={verticalListSortingStrategy}>
+                                {taskRows.map(item => (
+                                    <TodoRow
+                                        key={`task-${item.taskId}`}
+                                        item={item}
+                                        onToggleTask={handleToggleTask}
+                                        onToggleChecklist={handleToggleChecklist}
+                                    />
+                                ))}
+                            </SortableContext>
+                        </DndContext>
+
+                        {/* 2 — Milestones + checklist items due today */}
+                        {milestoneBlock.length > 0 && (
+                            <div className="grid gap-2" style={{ marginTop: taskRows.length > 0 ? 4 : 0 }}>
+                                {milestoneBlock.map((item, i) => (
+                                    <TodoRow
+                                        key={item.source === "MILESTONE" ? `ms-${item.milestoneId}` : `ci-${item.itemId ?? i}`}
+                                        item={item}
+                                        onToggleTask={handleToggleTask}
+                                        onToggleChecklist={handleToggleChecklist}
+                                    />
+                                ))}
+                            </div>
+                        )}
+
+                        {/* 3 — Calendar events */}
+                        {calRows.length > 0 && (
+                            <div className="grid gap-2" style={{ marginTop: (taskRows.length > 0 || milestoneBlock.length > 0) ? 4 : 0 }}>
+                                {calRows.map(item => (
+                                    <TodoRow
+                                        key={`cal-${item.eventId}`}
+                                        item={item}
+                                        onToggleTask={handleToggleTask}
+                                        onToggleChecklist={handleToggleChecklist}
+                                    />
+                                ))}
+                            </div>
+                        )}
+
+                        {/* Empty state */}
+                        {!hasTodos && (
+                            <div className="rounded-lg px-4 py-6 text-center" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
+                                <p style={{ color: "var(--text-muted)", fontSize: 16 }}>Nothing due today.</p>
+                            </div>
+                        )}
+
+                        {/* ── Quick-add — always at the bottom ── */}
+                        <QuickAddTodo onAdded={loadTodos} />
+
+                    </div>
+                </section>
+
+            </div>
 
             {/* ── Journal + Analytics quick links ── */}
-            <section className="max-w-[1100px] mx-auto w-full grid gap-4 md:grid-cols-2">
-                <Link to="/journal" className="rounded-[20px] px-5 py-4 flex items-center justify-between"
+            <section className="grid gap-3 md:grid-cols-2">
+                <Link to="/journal" className="rounded-lg px-5 py-4 flex items-center justify-between"
                       style={{ background: "var(--surface)", border: "1px solid var(--border)", textDecoration: "none" }}>
                     <div className="flex items-center gap-3">
-                        <BookOpen size={18} color="#C85C22" />
+                        <BookOpen size={18} color="var(--accent)" />
                         <div>
                             <p className="font-bold" style={{ color: "var(--text)" }}>Journal</p>
                             <p className="text-[14px]" style={{ color: "var(--text-muted)" }}>Write today's entry</p>
@@ -656,10 +681,10 @@ export default function Dashboard() {
                     </div>
                     <ChevronRight size={18} color="var(--text-muted)" />
                 </Link>
-                <Link to="/analytics" className="rounded-[20px] px-5 py-4 flex items-center justify-between"
+                <Link to="/analytics" className="rounded-lg px-5 py-4 flex items-center justify-between"
                       style={{ background: "var(--surface)", border: "1px solid var(--border)", textDecoration: "none" }}>
                     <div className="flex items-center gap-3">
-                        <TrendingUp size={18} color="#C85C22" />
+                        <TrendingUp size={18} color="var(--accent)" />
                         <div>
                             <p className="font-bold" style={{ color: "var(--text)" }}>Analytics</p>
                             <p className="text-[14px]" style={{ color: "var(--text-muted)" }}>See your progress</p>
@@ -667,75 +692,6 @@ export default function Dashboard() {
                     </div>
                     <ChevronRight size={18} color="var(--text-muted)" />
                 </Link>
-            </section>
-
-            {/* ── Today's Tasks ── */}
-            <section className="max-w-[1100px] mx-auto w-full grid gap-4">
-                <div className="flex items-center justify-between">
-                    <h2 className="font-black tracking-[-0.05em]" style={{ fontSize: "clamp(1.5rem,2.5vw,2rem)" }}>
-                        TODAY'S TASKS
-                    </h2>
-                    <Link to="/todos" className="px-4 py-2 rounded-full text-[14px] font-semibold"
-                          style={{ border: "1px solid #dbcfbf", color: "#C85C22", background: "var(--surface)" }}>
-                        + Manage
-                    </Link>
-                </div>
-
-                <div className="grid gap-3">
-
-                    {/* 1 — User tasks */}
-                    <DndContext sensors={todoSensors} collisionDetection={closestCenter} onDragEnd={handleTaskDragEnd}>
-                        <SortableContext items={taskRows.map(i => `task-${i.taskId}`)} strategy={verticalListSortingStrategy}>
-                            {taskRows.map(item => (
-                                <TodoRow
-                                    key={`task-${item.taskId}`}
-                                    item={item}
-                                    onToggleTask={handleToggleTask}
-                                    onToggleChecklist={handleToggleChecklist}
-                                />
-                            ))}
-                        </SortableContext>
-                    </DndContext>
-
-                    {/* 2 — Milestones + checklist items due today */}
-                    {milestoneBlock.length > 0 && (
-                        <div className="grid gap-2" style={{ marginTop: taskRows.length > 0 ? 4 : 0 }}>
-                            {milestoneBlock.map((item, i) => (
-                                <TodoRow
-                                    key={item.source === "MILESTONE" ? `ms-${item.milestoneId}` : `ci-${item.itemId ?? i}`}
-                                    item={item}
-                                    onToggleTask={handleToggleTask}
-                                    onToggleChecklist={handleToggleChecklist}
-                                />
-                            ))}
-                        </div>
-                    )}
-
-                    {/* 3 — Calendar events */}
-                    {calRows.length > 0 && (
-                        <div className="grid gap-2" style={{ marginTop: (taskRows.length > 0 || milestoneBlock.length > 0) ? 4 : 0 }}>
-                            {calRows.map(item => (
-                                <TodoRow
-                                    key={`cal-${item.eventId}`}
-                                    item={item}
-                                    onToggleTask={handleToggleTask}
-                                    onToggleChecklist={handleToggleChecklist}
-                                />
-                            ))}
-                        </div>
-                    )}
-
-                    {/* Empty state */}
-                    {!hasTodos && (
-                        <div className="rounded-[18px] px-4 py-6 text-center" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
-                            <p style={{ color: "var(--text-muted)", fontSize: 16 }}>Nothing due today.</p>
-                        </div>
-                    )}
-
-                    {/* ── Quick-add — always at the bottom ── */}
-                    <QuickAddTodo onAdded={loadTodos} />
-
-                </div>
             </section>
 
             {/* Challenge duration onboarding modal for new / unconfigured users */}

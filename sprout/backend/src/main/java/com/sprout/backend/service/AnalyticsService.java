@@ -1,7 +1,10 @@
 package com.sprout.backend.service;
 
 import com.sprout.backend.dto.response.*;
+import com.sprout.backend.entity.Habit;
 import com.sprout.backend.entity.HabitLog;
+import com.sprout.backend.entity.HabitScheduleType;
+import com.sprout.backend.entity.HabitStatus;
 import com.sprout.backend.entity.User;
 import com.sprout.backend.repository.*;
 import com.sprout.backend.security.UserPrincipal;
@@ -12,9 +15,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.format.TextStyle;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * All analytics are computed on the fly from existing tables — nothing is pre-aggregated.
@@ -29,8 +32,7 @@ public class AnalyticsService {
     private final HabitLogRepository habitLogRepository;
     private final HabitRepository habitRepository;
     private final JournalEntryRepository journalEntryRepository;
-    private final ProjectRepository projectRepository;
-    private final UserRepository userRepository;
+    private final ProjectService projectService;
 
     @Value("${sprout.challenge.total-days:75}")
     private int totalChallengeDays;
@@ -41,94 +43,65 @@ public class AnalyticsService {
         LocalDate today = LocalDate.now();
         LocalDate heatmapStart = today.minusDays(364); // 365 days ending today
 
-        // ── Heatmap data (365 days) ─────────────────────────────────────
-        List<HabitLog> allLogs = habitLogRepository.findByUserIdBetween(userId, heatmapStart, today);
-        Set<LocalDate> journalDates = new HashSet<>(journalEntryRepository.findEntryDatesByUserIdBetween(userId, heatmapStart, today));
+        List<Habit> activeHabits = habitRepository.findByUserIdAndActiveTrueOrderByCreatedAtAsc(userId);
+        List<HabitLog> logs = habitLogRepository.findByUserIdBetween(userId, heatmapStart, today);
+        Set<LocalDate> journalDates = new HashSet<>(journalEntryRepository.findFilledDatesThrough(userId, today));
 
-        // Group logs by date
-        Map<LocalDate, List<HabitLog>> logsByDate = allLogs.stream()
-                .collect(Collectors.groupingBy(HabitLog::getLogDate));
+        Map<LocalDate, Map<Long, Boolean>> activity = new HashMap<>();
+        Map<Long, Habit> habitsById = new HashMap<>();
+        ZoneId zone = ZoneId.systemDefault();
+        for (Habit habit : activeHabits) {
+            habitsById.put(habit.getId(), habit);
+            LocalDate created = habit.getCreatedAt().atZone(zone).toLocalDate();
+            LocalDate firstDay = created.isAfter(heatmapStart) ? created : heatmapStart;
+            for (LocalDate date = firstDay; !date.isAfter(today); date = date.plusDays(1)) {
+                if (habit.getScheduleType() == HabitScheduleType.EVERY_DAY
+                        || habit.getScheduledDays().contains(date.getDayOfWeek())) {
+                    activity.computeIfAbsent(date, ignored -> new HashMap<>()).put(habit.getId(), false);
+                }
+            }
+        }
+        // Keep actual records, including archived habits and dates outside today's schedule.
+        for (HabitLog log : logs) {
+            Habit habit = log.getHabit();
+            habitsById.putIfAbsent(habit.getId(), habit);
+            activity.computeIfAbsent(log.getLogDate(), ignored -> new HashMap<>())
+                    .put(habit.getId(), log.getStatus() == HabitStatus.COMPLETED);
+        }
 
-        // Total active habits per date — we use the count of unique habits logged that day
-        // as the denominator (a habit that wasn't logged yet isn't missed, it's just not logged).
         List<HeatmapDayResponse> heatmap = new ArrayList<>();
-        LocalDate cursor = heatmapStart;
-        while (!cursor.isAfter(today)) {
-            List<HabitLog> dayLogs = logsByDate.getOrDefault(cursor, List.of());
-            int total = dayLogs.size();
-            int completed = (int) dayLogs.stream().filter(l -> l.getStatus().name().equals("COMPLETED")).count();
-            int pct = total == 0 ? -1 : (int) Math.round((completed * 100.0) / total);
-            heatmap.add(new HeatmapDayResponse(cursor, completed, total, pct, journalDates.contains(cursor)));
-            cursor = cursor.plusDays(1);
+        Set<LocalDate> completedDates = new TreeSet<>();
+        Map<Long, CompletionCount> habitCounts = new HashMap<>();
+        for (LocalDate date = heatmapStart; !date.isAfter(today); date = date.plusDays(1)) {
+            Map<Long, Boolean> day = activity.getOrDefault(date, Map.of());
+            int completed = 0;
+            for (var entry : day.entrySet()) {
+                boolean done = entry.getValue();
+                habitCounts.computeIfAbsent(entry.getKey(), ignored -> new CompletionCount()).add(done);
+                if (done) completed++;
+            }
+            int total = day.size();
+            Integer pct = completionPct(completed, total);
+            heatmap.add(new HeatmapDayResponse(date, completed, total, pct == null ? -1 : pct, journalDates.contains(date)));
+            if (total > 0 && completed == total) completedDates.add(date);
         }
 
-        // ── Streaks ──────────────────────────────────────────────────────
-        Map<LocalDate, DayCompletion> dayCompletionMap = new HashMap<>();
-        for (HabitLog log : allLogs) {
-            dayCompletionMap.computeIfAbsent(log.getLogDate(), d -> new DayCompletion()).accept(log);
-        }
-        Set<LocalDate> completedDates = dayCompletionMap.entrySet().stream()
-                .filter(e -> e.getValue().isFullyCompleted())
-                .map(Map.Entry::getKey)
-                .collect(Collectors.toCollection(TreeSet::new));
         StreakResult streaks = computeStreaks(completedDates, today);
+        List<HeatmapDayResponse> week = heatmap.subList(heatmap.size() - 7, heatmap.size());
+        List<HeatmapDayResponse> month = heatmap.subList(heatmap.size() - 30, heatmap.size());
 
-        // Persist updated streaks back to the User row
-        if (streaks.current() != user.getCurrentStreak() || streaks.longest() != user.getLongestStreak()) {
-            User managed = userRepository.findById(userId).orElse(user);
-            managed.setCurrentStreak(streaks.current());
-            managed.setLongestStreak(Math.max(managed.getLongestStreak(), streaks.longest()));
-            userRepository.save(managed);
-        }
-
-        // ── Completion percentages ────────────────────────────────────────
-        int allTimePct = safePct(habitLogRepository.countCompleted(userId, heatmapStart, today),
-                habitLogRepository.countTotal(userId, heatmapStart, today));
-        int last7Pct = safePct(habitLogRepository.countCompleted(userId, today.minusDays(6), today),
-                habitLogRepository.countTotal(userId, today.minusDays(6), today));
-        int last30Pct = safePct(habitLogRepository.countCompleted(userId, today.minusDays(29), today),
-                habitLogRepository.countTotal(userId, today.minusDays(29), today));
-
-        // ── Bar charts ────────────────────────────────────────────────────
-        List<WeeklyBarResponse> last7Days = buildDailyBars(logsByDate, journalDates, today.minusDays(6), today, true);
-        List<WeeklyBarResponse> last30Days = buildDailyBars(logsByDate, journalDates, today.minusDays(29), today, false);
-
-        // ── Per-habit breakdown ────────────────────────────────────────────
-        List<Object[]> rawBreakdown = habitLogRepository.countCompletedPerHabit(userId, heatmapStart, today);
-        long totalDays = ChronoRange.days(heatmapStart, today);
-        List<HabitBreakdownResponse> breakdown = rawBreakdown.stream().map(row -> {
-            long habitId = ((Number) row[0]).longValue();
-            String title = (String) row[1];
-            String color = (String) row[2];
-            long completedCount = ((Number) row[3]).longValue();
-            int pct = (int) Math.round((completedCount * 100.0) / totalDays);
-            return new HabitBreakdownResponse(habitId, title, color, completedCount, totalDays, pct);
-        }).sorted(Comparator.comparingLong(HabitBreakdownResponse::completedDays).reversed()).toList();
-
-        // ── Journal stats ─────────────────────────────────────────────────
-        long journalLast30 = journalEntryRepository.countByUserIdBetween(userId, today.minusDays(29), today);
-        long journalAllTime = journalEntryRepository.countByUserIdBetween(userId, LocalDate.of(2020, 1, 1), today);
-
-        // ── Project progress (reuse existing summary) ──────────────────────
-        List<ProjectSummaryResponse> projects = projectRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
-                .map(p -> {
-                    var ms = p.getMilestones();
-                    int prog = ms.isEmpty() ? 0 : (int) Math.round(ms.stream()
-                            .mapToInt(m -> {
-                                int tot = m.getChecklistItems().size();
-                                int done = (int) m.getChecklistItems().stream().filter(i -> i.getCompleted()).count();
-                                return tot == 0 ? 0 : (int) Math.round(done * 100.0 / tot);
-                            }).average().orElse(0));
-                    long completedMs = ms.stream().filter(m -> {
-                        int tot = m.getChecklistItems().size();
-                        int done = (int) m.getChecklistItems().stream().filter(i -> i.getCompleted()).count();
-                        return tot > 0 && done == tot;
-                    }).count();
-                    return new ProjectSummaryResponse(
-                            p.getId(), p.getName(), p.getDescription(), p.getDeadline(),
-                            prog, ms.size(), (int) completedMs, p.getCreatedAt(), p.getUpdatedAt());
+        List<HabitBreakdownResponse> breakdown = habitCounts.entrySet().stream()
+                .map(entry -> {
+                    Habit habit = habitsById.get(entry.getKey());
+                    CompletionCount count = entry.getValue();
+                    return new HabitBreakdownResponse(habit.getId(), habit.getTitle(), habit.getColor(),
+                            count.completed, count.total, completionPct(count.completed, count.total));
                 })
+                .sorted(Comparator.comparingLong(HabitBreakdownResponse::completedDays).reversed()
+                        .thenComparingLong(HabitBreakdownResponse::habitId))
                 .toList();
+
+        long journalLast30 = month.stream().filter(HeatmapDayResponse::hasJournalEntry).count();
 
         // ── Challenge day ─────────────────────────────────────────────────
         int challengeDay = ChallengeDayCalculator.dayNumberFor(user.getChallengeStartDate(), today);
@@ -138,9 +111,10 @@ public class AnalyticsService {
                 streaks.current(), streaks.longest(), completedDates.size(), challengeDay, effectiveTotalDays);
 
         return new AnalyticsResponse(
-                streakResp, allTimePct, last7Pct, last30Pct,
-                journalLast30, journalAllTime,
-                heatmap, last7Days, last30Days, breakdown, projects);
+                streakResp, completionPct(heatmap), completionPct(week), completionPct(month),
+                journalLast30, journalDates.size(),
+                heatmap, buildDailyBars(week, true), buildDailyBars(month, false), breakdown,
+                projectService.listProjects(principal));
     }
 
     // ── Private helpers ───────────────────────────────────────────────────
@@ -183,51 +157,36 @@ public class AnalyticsService {
         return new StreakResult(current, Math.max(current, longest));
     }
 
-    private static final class DayCompletion {
-        private int total;
+    private static final class CompletionCount {
         private int completed;
+        private int total;
 
-        void accept(HabitLog log) {
+        void add(boolean done) {
             total++;
-            if (log.getStatus() == com.sprout.backend.entity.HabitStatus.COMPLETED) {
-                completed++;
-            }
-        }
-
-        boolean isFullyCompleted() {
-            return total > 0 && total == completed;
+            if (done) completed++;
         }
     }
 
-    private List<WeeklyBarResponse> buildDailyBars(
-            Map<LocalDate, List<HabitLog>> logsByDate,
-            Set<LocalDate> journalDates,
-            LocalDate from, LocalDate to,
-            boolean shortLabel) {
-        List<WeeklyBarResponse> bars = new ArrayList<>();
-        LocalDate d = from;
-        while (!d.isAfter(to)) {
-            List<HabitLog> dayLogs = logsByDate.getOrDefault(d, List.of());
-            int total = dayLogs.size();
-            int completed = (int) dayLogs.stream().filter(l -> l.getStatus().name().equals("COMPLETED")).count();
-            int pct = total == 0 ? 0 : (int) Math.round((completed * 100.0) / total);
+    private List<WeeklyBarResponse> buildDailyBars(List<HeatmapDayResponse> days, boolean shortLabel) {
+        return days.stream().map(day -> {
+            LocalDate date = day.date();
             String label = shortLabel
-                    ? d.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
-                    : d.getMonthValue() + "/" + d.getDayOfMonth();
-            bars.add(new WeeklyBarResponse(label, completed, total, pct, journalDates.contains(d)));
-            d = d.plusDays(1);
-        }
-        return bars;
+                    ? date.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
+                    : date.getMonthValue() + "/" + date.getDayOfMonth();
+            return new WeeklyBarResponse(label, day.completedHabits(), day.totalHabits(),
+                    day.totalHabits() == 0 ? null : day.completionPct(), day.hasJournalEntry());
+        }).toList();
     }
 
-    private int safePct(long completed, long total) {
-        return total == 0 ? 0 : (int) Math.round((completed * 100.0) / total);
+    private Integer completionPct(List<HeatmapDayResponse> days) {
+        long completed = days.stream().mapToLong(HeatmapDayResponse::completedHabits).sum();
+        long total = days.stream().mapToLong(HeatmapDayResponse::totalHabits).sum();
+        return completionPct(completed, total);
     }
 
-    /** Simple day-count helper to avoid importing a separate class. */
-    private static final class ChronoRange {
-        static long days(LocalDate from, LocalDate to) {
-            return from.until(to).getDays() + 1;
-        }
+    private Integer completionPct(long completed, long total) {
+        if (total == 0) return null;
+        if (completed == total) return 100;
+        return Math.min(99, (int) Math.round(completed * 100.0 / total));
     }
 }

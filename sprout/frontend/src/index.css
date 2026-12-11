@@ -4,8 +4,9 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── Default / Blush (light pink-purple) ──────────────────── */
+/* Default (warm paper), light */
 :root {
+  color-scheme: light;
   --bg:         #f5f0e8;
   --surface:    #fffdf7;
   --surface-2:  #edeae0;
@@ -23,8 +24,44 @@
 }
 
 
-/* ── Dark ─────────────────────────────────────────────────── */
-.dark {
+/* Default (warm paper), dark */
+:root.dark {
+  color-scheme: dark;
+  --bg:         #211b16;
+  --surface:    #2c241e;
+  --surface-2:  #372d24;
+  --surface-3:  #43372c;
+  --border:     #554535;
+  --text:       #f6eadc;
+  --text-muted: #c9b7a3;
+  --accent:     #efa366;
+  --accent-fg:  #27180e;
+  --green:      #9cc985;
+  --red:        #f293a1;
+  --blue:       #a5b9f6;
+  --ring:       rgba(239,163,102,.35);
+}
+
+/* Pink */
+:root[data-color-scheme="pink"] {
+  --bg:         #fbf4f8;
+  --surface:    #ffffff;
+  --surface-2:  #fdeff6;
+  --surface-3:  #f7e4f1;
+  --border:     #f3dcea;
+  --text:       #4a3b4d;
+  --text-muted: #765f7b;
+  --accent:     #a23e7c;
+  --accent-fg:  #ffffff;
+  --green:      #4f9e6f;
+  --red:        #c24a6a;
+  --blue:       #4a72c4;
+  --ring:       rgba(162,62,124,.3);
+  /* aliases so components using either name work */
+  --background: var(--bg);
+}
+
+:root[data-color-scheme="pink"].dark {
   --bg:         #241b29;
   --surface:    #332638;
   --surface-2:  #3d2e44;
@@ -41,83 +78,8 @@
   --background: var(--bg);
 }
 
-/* ── Forest ───────────────────────────────────────────────── */
-.forest {
-  --bg:         #0e1a14;
-  --surface:    #172419;
-  --surface-2:  #1f3024;
-  --surface-3:  #273c2e;
-  --border:     #2f4836;
-  --text:       #d4edda;
-  --text-muted: #6da07a;
-  --accent:     #5fd88a;
-  --accent-fg:  #05180d;
-  --green:      #7de882;
-  --red:        #f07070;
-  --blue:       #7ab8ff;
-  --ring:       rgba(95,216,138,.3);
-  --background: var(--bg);
-}
-
-/* ── Ocean ────────────────────────────────────────────────── */
-.ocean {
-  --bg:         #07101f;
-  --surface:    #0e1c30;
-  --surface-2:  #152540;
-  --surface-3:  #1c2e50;
-  --border:     #1f3a60;
-  --text:       #cce4ff;
-  --text-muted: #5a80aa;
-  --accent:     #38c0d8;
-  --accent-fg:  #010e1c;
-  --green:      #4acca0;
-  --red:        #f07090;
-  --blue:       #70b4ff;
-  --ring:       rgba(56,192,216,.3);
-  --background: var(--bg);
-}
-
-/* ── Dusk (deep purple) ───────────────────────────────────── */
-.dusk {
-  --bg:         #120f1e;
-  --surface:    #1b1730;
-  --surface-2:  #242040;
-  --surface-3:  #2e2950;
-  --border:     #383360;
-  --text:       #e8e0ff;
-  --text-muted: #7a6eb0;
-  --accent:     #b48aff;
-  --accent-fg:  #130820;
-  --green:      #8adda0;
-  --red:        #ff7aaa;
-  --blue:       #7ab4ff;
-  --ring:       rgba(180,138,255,.3);
-  --background: var(--bg);
-}
-
-/* ── Paper (warm sepia) ───────────────────────────────────── */
-.paper {
-
-  --bg:         #fbf4f8;
-  --surface:    #ffffff;
-  --surface-2:  #fdeff6;
-  --surface-3:  #f7e4f1;
-  --border:     #f3dcea;
-  --text:       #4a3b4d;
-  --text-muted: #9b87a0;
-  --accent:     #c45e9e;
-  --accent-fg:  #ffffff;
-  --green:      #4f9e6f;
-  --red:        #c24a6a;
-  --blue:       #4a72c4;
-  --ring:       rgba(196,94,158,.3);
-  /* aliases so components using either name work */
-  --background: var(--bg);
-}
-
 /* Chrome extension palettes from Chrome-Extension-Ascend/src/styles/theme.css */
-.deep-seafoam {
-  color-scheme: light;
+:root[data-color-scheme="green"] {
   --bg:         #DCEAE2;
   --surface:    #FFFFFF;
   --surface-2:  #F4F9F6;
@@ -133,8 +95,7 @@
   --ring:       #7EA895;
 }
 
-.forest-green {
-  color-scheme: dark;
+:root[data-color-scheme="green"].dark {
   --bg:         #09211C;
   --surface:    #11352D;
   --surface-2:  #184439;
@@ -150,8 +111,7 @@
   --ring:       #3E7762;
 }
 
-.dark .ascend-logo-themed,
-.forest-green .ascend-logo-themed {
+.dark .ascend-logo-themed {
   filter: invert(1);
 }
 

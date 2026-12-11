@@ -70,10 +70,12 @@ function PctBar({ pct, color = C.peach, label, sublabel }) {
         <div>
             <div className="flex justify-between items-baseline mb-1">
                 <span className="text-sm" style={{ color: C.text }}>{label}</span>
-                <span className="font-display font-bold text-sm" style={{ color }}>{pct}%</span>
+                <span className="font-display font-bold text-sm" style={{ color }}>
+                    {pct == null ? "No habit data" : `${pct}%`}
+                </span>
             </div>
             <div className="rounded-full overflow-hidden" style={{ height: 8, background: "var(--border)" }}>
-                <div className="h-full rounded-full" style={{ width: `${pct}%`, background: color, transition: "width .5s ease" }} />
+                <div className="h-full rounded-full" style={{ width: `${pct ?? 0}%`, background: color, transition: "width .5s ease" }} />
             </div>
             {sublabel && <p className="text-xs mt-1" style={{ color: C.muted }}>{sublabel}</p>}
         </div>
@@ -202,7 +204,7 @@ function Heatmap({ data }) {
                             <p className="font-medium">{hovered.date}</p>
                             <p style={{ color: C.muted }}>
                                 {hovered.completionPct < 0
-                                    ? "No habits logged"
+                                    ? "No habit data"
                                     : `${hovered.completedHabits}/${hovered.totalHabits} habits · ${hovered.completionPct}%`}
                             </p>
                             {hovered.hasJournalEntry && <p style={{ color: C.sky }}>📖 Journal written</p>}
@@ -286,7 +288,7 @@ export default function Analytics() {
         journalEntriesLast30Days, journalEntriesAllTime, heatmap,
         last7Days, last30Days, habitBreakdown, projectProgress } = data;
 
-    const PIE_DATA = [
+    const completionSlices = allTimeCompletionPct == null ? [] : [
         { name: "Completed", value: allTimeCompletionPct, color: C.moss },
         { name: "Missed",    value: 100 - allTimeCompletionPct, color: "var(--border)" },
     ];
@@ -300,36 +302,40 @@ export default function Analytics() {
                 <SectionTitle>Streaks &amp; Overview</SectionTitle>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <StatCard icon={Flame}        label="Current streak"    value={`${streaks.currentStreak}d`}  color={C.peach} />
-                    <StatCard icon={Award}        label="Longest streak"    value={`${streaks.longestStreak}d`}  color={C.teal}  />
-                    <StatCard icon={CheckCircle2} label="Days completed"    value={streaks.totalCompletedDays}   color={C.moss}  />
+                    <StatCard icon={Award}        label="Longest streak"    value={`${streaks.longestStreak}d`} sub="Last 365 days" color={C.teal} />
+                    <StatCard icon={CheckCircle2} label="Days completed"    value={streaks.totalCompletedDays} sub="Last 365 days" color={C.moss} />
                     <StatCard icon={Target}       label="Challenge day"     value={`${streaks.challengeDay}/${streaks.totalChallengeDays}`} color={C.sky} />
                 </div>
             </section>
 
             {/* ── Completion rates ─────────────────────── */}
             <section>
-                <SectionTitle>Completion Rate</SectionTitle>
+                <SectionTitle>Habit Completion Rate</SectionTitle>
                 <div className="rounded-3xl p-5 grid md:grid-cols-2 gap-6"
                      style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
                     <div className="grid gap-4">
-                        <PctBar pct={allTimeCompletionPct}   label="All time (last year)"  color={C.peach}  />
+                        <PctBar pct={allTimeCompletionPct}   label="Last 365 days"         color={C.peach}  />
                         <PctBar pct={last30DaysCompletionPct} label="Last 30 days"         color={C.teal}   />
                         <PctBar pct={last7DaysCompletionPct}  label="Last 7 days"          color={C.moss}   />
                     </div>
-                    <div className="flex items-center justify-center">
+                    {completionSlices.length > 0 && <div className="flex items-center justify-center">
                         <div style={{ position: "relative", width: 160, height: 160 }}>
                             <PieChart width={160} height={160}>
-                                <Pie data={PIE_DATA} cx={75} cy={75} innerRadius={52} outerRadius={72}
+                                <Pie data={completionSlices} cx={75} cy={75} innerRadius={52} outerRadius={72}
                                      dataKey="value" paddingAngle={3} startAngle={90} endAngle={-270}>
-                                    {PIE_DATA.map((entry, i) => <Cell key={i} fill={entry.color} stroke="var(--surface)" strokeWidth={2} />)}
+                                    {completionSlices.map(entry => <Cell key={entry.name} fill={entry.color} stroke="var(--surface)" strokeWidth={2} />)}
                                 </Pie>
                             </PieChart>
                             <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
                                 <span className="font-display font-bold text-2xl" style={{ color: C.text }}>{allTimeCompletionPct}%</span>
-                                <span className="text-xs" style={{ color: C.muted }}>all time</span>
+                                <span className="text-xs" style={{ color: C.muted }}>last 365 days</span>
                             </div>
                         </div>
-                    </div>
+                    </div>}
+                    <p className="text-xs md:col-span-2" style={{ color: C.muted }}>
+                        Rates use current schedules from each habit’s creation date, plus recorded activity.
+                        For archived habits, only recorded days are counted.
+                    </p>
                 </div>
             </section>
 
@@ -445,14 +451,17 @@ export default function Analytics() {
                     <div className="sm:col-span-2">
                         <p className="text-xs mb-2 font-medium" style={{ color: C.muted }}>Days journaled vs habit completion (30d)</p>
                         <ResponsiveContainer width="100%" height={140}>
-                            <BarChart data={last30Days.map(d => ({ ...d, journal: d.hasJournalEntry ? 100 : 0 }))}>
+                            <BarChart data={last30Days.map(d => ({ ...d, journal: d.hasJournalEntry ? 1 : 0 }))}>
                                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
                                 <XAxis dataKey="label" tick={{ fill: C.muted, fontSize: 10 }} axisLine={false} tickLine={false}
                                        interval={Math.floor(last30Days.length / 6)} />
-                                <YAxis domain={[0, 100]} tick={{ fill: C.muted, fontSize: 11 }} axisLine={false} tickLine={false} unit="%" />
-                                <Tooltip contentStyle={TOOLTIP_STYLE} />
-                                <Bar dataKey="completionPct" fill={C.peach} radius={[4, 4, 0, 0]} name="Habits" opacity={0.75} />
-                                <Bar dataKey="journal" fill={C.sky} radius={[4, 4, 0, 0]} name="Journal" opacity={0.5} />
+                                <YAxis yAxisId="habits" domain={[0, 100]} tick={{ fill: C.muted, fontSize: 11 }} axisLine={false} tickLine={false} unit="%" />
+                                <YAxis yAxisId="journal" domain={[0, 1]} hide />
+                                <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value, name) =>
+                                    name === "Journal entry" ? [value ? "Yes" : "No", name] : [`${value}%`, name]
+                                } />
+                                <Bar yAxisId="habits" dataKey="completionPct" fill={C.peach} radius={[4, 4, 0, 0]} name="Habit completion" opacity={0.75} />
+                                <Bar yAxisId="journal" dataKey="journal" fill={C.sky} radius={[4, 4, 0, 0]} name="Journal entry" opacity={0.5} />
                                 <Legend wrapperStyle={{ fontSize: 12, color: C.muted }} />
                             </BarChart>
                         </ResponsiveContainer>

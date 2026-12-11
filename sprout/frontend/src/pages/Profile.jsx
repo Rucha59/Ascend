@@ -207,6 +207,7 @@ function ThemePill({ active, label, onClick }) {
       <button
           type="button"
           onClick={onClick}
+          aria-pressed={active}
           style={{
             padding: "7px 16px",
             borderRadius: 99,
@@ -263,7 +264,7 @@ function RestartOption({ title, description, confirmLabel, onConfirm, danger }) 
 // ─── Main page ────────────────────────────────────────────────────────────────
 export default function Profile() {
   const { user, setUser, logout } = useAuth();
-  const { theme, setTheme, availableThemes } = useTheme();
+  const { scheme, mode, setScheme, setMode, colorSchemes } = useTheme();
   const navigate = useNavigate();
 
   const [form, setForm] = useState({ name: user?.name || "", bio: user?.bio || "", timezone: user?.timezone || "" });
@@ -549,8 +550,8 @@ export default function Profile() {
                   value={challengeStartDate || "—"}
                   wide
               />
-              <StatTile label="Streak" value={`${user?.currentStreak || 0}d`} />
-              <StatTile label="Longest" value={`${user?.longestStreak || 0}d`} />
+              <StatTile label="Streak" value={analyticsData ? `${analyticsData.streaks.currentStreak}d` : "—"} />
+              <StatTile label="Longest (365 days)" value={analyticsData ? `${analyticsData.streaks.longestStreak}d` : "—"} />
             </div>
           </Section>
         </div>
@@ -564,16 +565,23 @@ export default function Profile() {
         {/* ── Row 3: Appearance (Connected Accounts commented out) ── */}
         <div style={{ display: "grid", gap: 20, gridTemplateColumns: "1fr" }}>
 
-          <Section title="Appearance" subtitle="Pick a theme that feels right.">
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {availableThemes.map(({ value, label }) => (
-                  <ThemePill
-                      key={value}
-                      active={theme === value}
-                      label={label}
-                      onClick={() => setTheme(value)}
-                  />
-              ))}
+          <Section title="Appearance" subtitle="Choose a color scheme and a light or dark mode.">
+            <div className="grid gap-4">
+              <fieldset>
+                <legend className="mb-2 text-sm font-semibold">Color scheme</legend>
+                <div className="flex flex-wrap gap-2">
+                  {colorSchemes.map(({ value, label }) => (
+                      <ThemePill key={value} active={scheme === value} label={label} onClick={() => setScheme(value)} />
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend className="mb-2 text-sm font-semibold">Mode</legend>
+                <div className="flex flex-wrap gap-2">
+                  <ThemePill active={mode === "light"} label="Light" onClick={() => setMode("light")} />
+                  <ThemePill active={mode === "dark"} label="Dark" onClick={() => setMode("dark")} />
+                </div>
+              </fieldset>
             </div>
             {/* Live preview swatch */}
             <div style={{ marginTop: 16, padding: "12px 16px", borderRadius: 12, background: "var(--surface-2)", border: "1px solid var(--border)", display: "flex", alignItems: "center", gap: 12 }}>
@@ -583,7 +591,7 @@ export default function Profile() {
                 ))}
               </div>
               <p style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>
-                Active theme: <strong style={{ color: "var(--text)" }}>  {availableThemes.find(t => t.value === theme)?.label || theme}</strong>
+                <strong style={{ color: "var(--text)" }}>{colorSchemes.find(t => t.value === scheme)?.label} · {mode === "dark" ? "Dark" : "Light"}</strong>
               </p>
             </div>
           </Section>

@@ -1,51 +1,58 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
 const ThemeContext = createContext(null);
-const THEME_STORAGE_KEY = "sprout_theme";
-const AVAILABLE_THEMES = [
-  { value: "paper", label: "Pink" },
-  { value: "dark", label: "Dark" },
-  { value: "default", label: "Light" },
-  { value: "deep-seafoam", label: "Deep Seafoam" },
-  { value: "forest-green", label: "Forest Green" },
+const SCHEME_STORAGE_KEY = "sprout_color_scheme";
+const MODE_STORAGE_KEY = "sprout_color_mode";
+const COLOR_SCHEMES = [
+  { value: "default", label: "Default" },
+  { value: "pink", label: "Pink" },
+  { value: "green", label: "Green" },
 ];
 
-function getSystemTheme() {
-  if (typeof window === "undefined") return "light";
-  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+function getInitialAppearance() {
+  const savedScheme = localStorage.getItem(SCHEME_STORAGE_KEY);
+  const savedMode = localStorage.getItem(MODE_STORAGE_KEY);
+  const legacy = localStorage.getItem("sprout_theme");
+  const legacyScheme = {
+    paper: "pink",
+    "deep-seafoam": "green",
+    "forest-green": "green",
+    forest: "green",
+  };
+  const legacyDark = ["dark", "forest-green", "forest", "ocean", "dusk"].includes(legacy)
+    || (legacy === "system" && window.matchMedia?.("(prefers-color-scheme: dark)")?.matches);
+
+  return {
+    scheme: COLOR_SCHEMES.some(({ value }) => value === savedScheme)
+      ? savedScheme
+      : (Object.hasOwn(legacyScheme, legacy) ? legacyScheme[legacy] : "default"),
+    mode: savedMode === "light" || savedMode === "dark"
+      ? savedMode
+      : (legacyDark ? "dark" : "light"),
+  };
 }
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(() => localStorage.getItem(THEME_STORAGE_KEY) || "light");
-  const [systemTheme, setSystemTheme] = useState(() => getSystemTheme());
+  const [{ scheme, mode }, setAppearance] = useState(getInitialAppearance);
 
   useEffect(() => {
     const root = document.documentElement;
+    root.dataset.colorScheme = scheme;
+    root.classList.toggle("dark", mode === "dark");
 
-    const resolvedTheme =
-        theme === "system"
-            ? (systemTheme === "dark" ? "dark" : "paper")
-            : theme;
+    localStorage.setItem(SCHEME_STORAGE_KEY, scheme);
+    localStorage.setItem(MODE_STORAGE_KEY, mode);
+  }, [scheme, mode]);
 
-    root.classList.remove("paper", "dark", "deep-seafoam", "forest-green");
-    root.classList.add(resolvedTheme);
-    root.classList.toggle("dark", resolvedTheme === "dark");
-
-    localStorage.setItem(THEME_STORAGE_KEY, theme);
-  }, [theme, systemTheme]);
-  useEffect(() => {
-    const media = window.matchMedia?.("(prefers-color-scheme: dark)");
-    if (!media) return undefined;
-    const onChange = (e) => setSystemTheme(e.matches ? "dark" : "light");
-    media.addEventListener?.("change", onChange);
-    return () => media.removeEventListener?.("change", onChange);
-  }, []);
-
-  const resolvedTheme = theme === "dark" ? "dark" : "paper";
-  const toggle = () => setTheme((t) => (t === "dark" ? "light" : "dark"));
+  const setScheme = (scheme) => setAppearance((current) => ({ ...current, scheme }));
+  const setMode = (mode) => setAppearance((current) => ({ ...current, mode }));
+  const toggleMode = () => setAppearance((current) => ({
+    ...current,
+    mode: current.mode === "dark" ? "light" : "dark",
+  }));
 
   return (
-    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, toggle, availableThemes: AVAILABLE_THEMES }}>
+    <ThemeContext.Provider value={{ scheme, mode, setScheme, setMode, toggleMode, colorSchemes: COLOR_SCHEMES }}>
       {children}
     </ThemeContext.Provider>
   );
