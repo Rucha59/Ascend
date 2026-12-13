@@ -33,7 +33,6 @@ public class TodoService {
 
     private final TodoRepository todoRepository;
     private final MilestoneRepository milestoneRepository;
-    private final GoogleCalendarService googleCalendarService;
 
     public TodoResponse create(UserPrincipal principal, CreateTodoRequest req) {
         Todo todo = Todo.builder()
@@ -122,9 +121,6 @@ public class TodoService {
      * Merged "today" view shown on the Dashboard:
      *   1. User's own tasks due today — sorted by priority (HIGH first) then created-at.
      *   2. Milestones due today with their checklist items expanded beneath each one.
-     *   3. Google Calendar events (chronological), if connected.
-     *
-     * The three groups are in separate sections on the frontend — never interleaved.
      */
     public List<TodayTodoItemResponse> getTodayView(UserPrincipal principal) {
         LocalDate today = LocalDate.now();
@@ -151,29 +147,18 @@ public class TodoService {
 
             // Header row for the milestone
             items.add(new TodayTodoItemResponse(
-                    "MILESTONE", null, null, m.getId(), null, projectId,
+                    "MILESTONE", null, m.getId(), null, projectId,
                     m.getName(), null, List.of(), false,
                     "Due today · " + projectName,
-                    null, null, projectName, m.getDueDate()));
+                    projectName, m.getDueDate()));
 
             // One row per checklist item
             m.getChecklistItems().stream()
                     .sorted(Comparator.comparingInt(i -> i.getPosition()))
                     .forEach(item -> items.add(new TodayTodoItemResponse(
-                            "CHECKLIST", null, null, m.getId(), item.getId(), projectId,
+                            "CHECKLIST", null, m.getId(), item.getId(), projectId,
                             item.getTitle(), null, List.of(),
-                            item.getCompleted(), null, null, null, projectName, m.getDueDate())));
-        }
-
-        // ── 3. Calendar events ─────────────────────────────────────────────
-        try {
-            googleCalendarService.getEventsForDate(principal, today).forEach(ev ->
-                    items.add(new TodayTodoItemResponse(
-                            "CALENDAR", null, ev.id(), null, null, null,
-                            ev.title(), null, List.of(), false,
-                            ev.location(), ev.start(), ev.allDay(), null, today)));
-        } catch (ApiException ignored) {
-            // Not connected — tasks and milestones still show.
+                            item.getCompleted(), null, projectName, m.getDueDate())));
         }
 
         return items;
@@ -186,9 +171,9 @@ public class TodoService {
         // so Jackson never touches a Hibernate PersistentList after the transaction closes.
         List<String> tags = t.getTags() != null ? new ArrayList<>(t.getTags()) : new ArrayList<>();
         return new TodayTodoItemResponse(
-                "TASK", t.getId(), null, null, null, null,
+                "TASK", t.getId(), null, null, null,
                 t.getTitle(), t.getPriority().name(), tags,
-                t.getCompleted(), t.getNotes(), null, null, null, t.getDueDate());
+                t.getCompleted(), t.getNotes(), null, t.getDueDate());
     }
 
     private int priorityRank(TodoPriority p) {

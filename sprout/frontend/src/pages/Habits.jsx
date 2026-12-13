@@ -1,6 +1,6 @@
 import StatusLabel from "../components/StatusLabel";
 import { useEffect, useRef, useState } from "react";
-import { Plus, Trash2, Pencil, X, Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Trash2, Pencil, X, Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { listHabits, createHabit, updateHabit, deleteHabit, markHabitLog } from "../api/habits";
 import { getForDate } from "../api/days";
 import { ICON_OPTIONS, COLOR_OPTIONS, getHabitIcon } from "../lib/habitIcons";
@@ -80,8 +80,8 @@ function DaySchedulePicker({ value, onChange }) {
               onClick={() => onChange({ ...value, scheduleType: "EVERY_DAY", daysOfWeek: [] })}
               className="px-3 py-1.5 rounded-full text-xs font-bold"
               style={{
-                background: value.scheduleType === "EVERY_DAY" ? "#FF8B6B" : "var(--surface-2)",
-                color: value.scheduleType === "EVERY_DAY" ? "#3A1F16" : "var(--text-muted)",
+                background: value.scheduleType === "EVERY_DAY" ? "var(--accent)" : "var(--surface-2)",
+                color: value.scheduleType === "EVERY_DAY" ? "var(--accent-fg)" : "var(--text-muted)",
               }}
           >
             Every day
@@ -91,8 +91,8 @@ function DaySchedulePicker({ value, onChange }) {
               onClick={() => onChange({ ...value, scheduleType: "SPECIFIC_DAYS" })}
               className="px-3 py-1.5 rounded-full text-xs font-bold"
               style={{
-                background: value.scheduleType === "SPECIFIC_DAYS" ? "#FF8B6B" : "var(--surface-2)",
-                color: value.scheduleType === "SPECIFIC_DAYS" ? "#3A1F16" : "var(--text-muted)",
+                background: value.scheduleType === "SPECIFIC_DAYS" ? "var(--accent)" : "var(--surface-2)",
+                color: value.scheduleType === "SPECIFIC_DAYS" ? "var(--accent-fg)" : "var(--text-muted)",
               }}
           >
             Specific days
@@ -114,8 +114,8 @@ function DaySchedulePicker({ value, onChange }) {
                         }
                         className="w-9 h-9 rounded-full text-xs font-bold"
                         style={{
-                          background: active ? "#FF8B6B" : "var(--surface-2)",
-                          color: active ? "#3A1F16" : "var(--text-muted)",
+                          background: active ? "var(--accent)" : "var(--surface-2)",
+                          color: active ? "var(--accent-fg)" : "var(--text-muted)",
                           border: "1px solid var(--border)",
                         }}
                     >
@@ -329,7 +329,7 @@ export default function Habits() {
           </header>
           <div className="grid gap-2 p-3">
             {dayError && (
-                <p className="text-sm px-3 py-2 rounded-xl" style={{ background: "#FF88AA22", color: "#D1467A" }}>{dayError}</p>
+                <p className="text-sm px-3 py-2 rounded-xl" style={{ background: "var(--danger-soft)", color: "var(--red)" }}>{dayError}</p>
             )}
 
             {dayLoading ? (
@@ -359,186 +359,191 @@ export default function Habits() {
           </div>
         </section>
 
-        <section aria-labelledby="manage-habits-title" className="grid gap-3">
-          <h2 id="manage-habits-title" className="text-base font-semibold">Manage habits</h2>
-          {error && (
-              <p className="text-sm px-3 py-2 rounded-xl" style={{ background: "#FF88AA22", color: "#D1467A" }}>{error}</p>
-          )}
+        <details className="group rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+            Manage habits
+            <ChevronDown size={16} className="shrink-0 group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <div className="grid gap-3 border-t border-[var(--border)] p-4">
+            {error && (
+                <p className="text-sm px-3 py-2 rounded-xl" style={{ background: "var(--danger-soft)", color: "var(--red)" }}>{error}</p>
+            )}
 
-          {!showCreateForm ? (
-              <button
-                  onClick={() => setShowCreateForm(true)}
-                  className="font-display font-bold text-sm px-4 py-2.5 rounded-full flex items-center gap-1.5 justify-self-start"
-                  style={{ background: "#FF8B6B", color: "#3A1F16" }}
-              >
-                <Plus size={15} /> New Habit
-              </button>
-          ) : (
-              <form
-                  onSubmit={submitCreate}
-                  className="rounded-3xl p-5 grid gap-3"
-                  style={{ background: "var(--surface)", border: "1px solid var(--border)" }}
-              >
-                <div className="flex items-center justify-between">
-                  <h2 className="font-display text-sm" style={{ color: "var(--text-muted)" }}>New habit</h2>
-                  <button type="button" onClick={() => { setShowCreateForm(false); setForm(EMPTY_FORM); }} className="p-1">
-                    <X size={16} style={{ color: "var(--text-muted)" }} />
-                  </button>
-                </div>
-
-                <input
-                    required
-                    placeholder="Title, e.g. Drink 3L water"
-                    value={form.title}
-                    onChange={(e) => setForm({ ...form, title: e.target.value })}
-                    className="px-3 py-2.5 rounded-xl text-sm outline-none"
-                    style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
-                />
-                {form.title.trim() && isDuplicateTitle(form.title) && (
-                    <p className="text-xs" style={{ color: "#D1467A" }}>You already have a habit named "{form.title.trim()}".</p>
-                )}
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <select
-                      value={form.icon}
-                      onChange={(e) => setForm({ ...form, icon: e.target.value })}
-                      className="px-3 py-2.5 rounded-xl text-sm outline-none"
-                      style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
-                  >
-                    {ICON_OPTIONS.map(({ name }) => (
-                        <option key={name} value={name}>{name}</option>
-                    ))}
-                  </select>
-                  <div className="flex items-center gap-1.5">
-                    {COLOR_OPTIONS.map(({ name, value }) => (
-                        <button
-                            type="button"
-                            key={value}
-                            title={name}
-                            onClick={() => setForm({ ...form, color: value })}
-                            className="w-7 h-7 rounded-full"
-                            style={{ background: value, border: form.color === value ? "2px solid var(--text)" : "2px solid transparent" }}
-                        />
-                    ))}
+            {!showCreateForm ? (
+                <button
+                    onClick={() => setShowCreateForm(true)}
+                    className="font-display font-bold text-sm px-4 py-2.5 rounded-full flex items-center gap-1.5 justify-self-start"
+                    style={{ background: "var(--accent)", color: "var(--accent-fg)" }}
+                >
+                  <Plus size={15} /> New Habit
+                </button>
+            ) : (
+                <form
+                    onSubmit={submitCreate}
+                    className="rounded-3xl p-5 grid gap-3"
+                    style={{ background: "var(--surface)", border: "1px solid var(--border)" }}
+                >
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-display text-sm" style={{ color: "var(--text-muted)" }}>New habit</h2>
+                    <button type="button" onClick={() => { setShowCreateForm(false); setForm(EMPTY_FORM); }} className="p-1">
+                      <X size={16} style={{ color: "var(--text-muted)" }} />
+                    </button>
                   </div>
+
                   <input
-                      type="time"
-                      value={form.reminderTime}
-                      onChange={(e) => setForm({ ...form, reminderTime: e.target.value })}
+                      required
+                      placeholder="Title, e.g. Drink 3L water"
+                      value={form.title}
+                      onChange={(e) => setForm({ ...form, title: e.target.value })}
                       className="px-3 py-2.5 rounded-xl text-sm outline-none"
                       style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
                   />
-                </div>
+                  {form.title.trim() && isDuplicateTitle(form.title) && (
+                      <p className="text-xs" style={{ color: "var(--red)" }}>You already have a habit named "{form.title.trim()}".</p>
+                  )}
 
-                <DaySchedulePicker value={form} onChange={setForm} />
+                  <div className="flex flex-wrap items-center gap-3">
+                    <select
+                        value={form.icon}
+                        onChange={(e) => setForm({ ...form, icon: e.target.value })}
+                        className="px-3 py-2.5 rounded-xl text-sm outline-none"
+                        style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
+                    >
+                      {ICON_OPTIONS.map(({ name }) => (
+                          <option key={name} value={name}>{name}</option>
+                      ))}
+                    </select>
+                    <div className="flex items-center gap-1.5">
+                      {COLOR_OPTIONS.map(({ name, value }) => (
+                          <button
+                              type="button"
+                              key={value}
+                              title={name}
+                              onClick={() => setForm({ ...form, color: value })}
+                              className="w-7 h-7 rounded-full"
+                              style={{ background: value, border: form.color === value ? "2px solid var(--text)" : "2px solid transparent" }}
+                          />
+                      ))}
+                    </div>
+                    <input
+                        type="time"
+                        value={form.reminderTime}
+                        onChange={(e) => setForm({ ...form, reminderTime: e.target.value })}
+                        className="px-3 py-2.5 rounded-xl text-sm outline-none"
+                        style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
+                    />
+                  </div>
 
-                <div className="flex items-center gap-2">
-                  <button
-                      type="submit"
-                      disabled={creating || (form.scheduleType === "SPECIFIC_DAYS" && form.daysOfWeek.length === 0) || isDuplicateTitle(form.title)}                    className="font-display font-bold text-sm px-4 py-2.5 rounded-full disabled:opacity-60"
-                      style={{ background: "#FF8B6B", color: "#3A1F16" }}
-                  >
-                    <Plus size={15} className="inline mr-1" />
-                    {creating ? "Adding…" : "Add habit"}
-                  </button>
-                  <button
-                      type="button"
-                      onClick={() => { setShowCreateForm(false); setForm(EMPTY_FORM); }}
-                      className="text-sm px-3 py-2.5 rounded-xl"
-                      style={{ color: "var(--text-muted)" }}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-          )}
+                  <DaySchedulePicker value={form} onChange={setForm} />
 
-          {loading ? (
-              <p style={{ color: "var(--text-muted)" }}>Loading…</p>
-          ) : habits.length === 0 ? (
-              <p style={{ color: "var(--text-muted)" }}>No habits yet — add your first one above.</p>
-          ) : (
-              <div className="grid gap-2">
-                {habits.map((h) => {
-                  const Icon = getHabitIcon(h.icon);
-                  const isEditing = editingId === h.id;
-                  return (
-                      <div key={h.id} className="rounded-2xl p-3.5" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
-                        {isEditing ? (
-                            <div className="grid gap-2">
-                              <input
-                                  value={editForm.title}
-                                  onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
-                                  className="px-3 py-2 rounded-lg text-sm outline-none"
-                                  style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
-                              />
-                              <div className="flex flex-wrap items-center gap-3">
-                                <select
-                                    value={editForm.icon}
-                                    onChange={(e) => setEditForm({ ...editForm, icon: e.target.value })}
-                                    className="px-3 py-2 rounded-lg text-sm outline-none"
-                                    style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
-                                >
-                                  {ICON_OPTIONS.map(({ name }) => (
-                                      <option key={name} value={name}>{name}</option>
-                                  ))}
-                                </select>
-                                <div className="flex items-center gap-1.5">
-                                  {COLOR_OPTIONS.map(({ name, value }) => (
-                                      <button
-                                          type="button"
-                                          key={value}
-                                          title={name}
-                                          onClick={() => setEditForm({ ...editForm, color: value })}
-                                          className="w-6 h-6 rounded-full"
-                                          style={{ background: value, border: editForm.color === value ? "2px solid var(--text)" : "2px solid transparent" }}
-                                      />
-                                  ))}
-                                </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                        type="submit"
+                        disabled={creating || (form.scheduleType === "SPECIFIC_DAYS" && form.daysOfWeek.length === 0) || isDuplicateTitle(form.title)}                    className="font-display font-bold text-sm px-4 py-2.5 rounded-full disabled:opacity-60"
+                        style={{ background: "var(--accent)", color: "var(--accent-fg)" }}
+                    >
+                      <Plus size={15} className="inline mr-1" />
+                      {creating ? "Adding…" : "Add habit"}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => { setShowCreateForm(false); setForm(EMPTY_FORM); }}
+                        className="text-sm px-3 py-2.5 rounded-xl"
+                        style={{ color: "var(--text-muted)" }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+            )}
+
+            {loading ? (
+                <p style={{ color: "var(--text-muted)" }}>Loading…</p>
+            ) : habits.length === 0 ? (
+                <p style={{ color: "var(--text-muted)" }}>No habits yet — add your first one above.</p>
+            ) : (
+                <div className="grid gap-2">
+                  {habits.map((h) => {
+                    const Icon = getHabitIcon(h.icon);
+                    const isEditing = editingId === h.id;
+                    return (
+                        <div key={h.id} className="rounded-2xl p-3.5" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
+                          {isEditing ? (
+                              <div className="grid gap-2">
                                 <input
-                                    type="time"
-                                    value={editForm.reminderTime}
-                                    onChange={(e) => setEditForm({ ...editForm, reminderTime: e.target.value })}
+                                    value={editForm.title}
+                                    onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
                                     className="px-3 py-2 rounded-lg text-sm outline-none"
                                     style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
                                 />
-                                <div className="flex items-center gap-1.5 ml-auto">
-                                  <button onClick={() => submitEdit(h.id)} className="p-1.5 rounded-lg" style={{ background: "#8FBE7A22" }} aria-label="Save">
-                                    <Check size={15} color="#8FBE7A" />
-                                  </button>
-                                  <button onClick={() => setEditingId(null)} className="p-1.5 rounded-lg" style={{ background: "var(--surface-2)" }} aria-label="Cancel">
-                                    <X size={15} style={{ color: "var(--text-muted)" }} />
-                                  </button>
+                                <div className="flex flex-wrap items-center gap-3">
+                                  <select
+                                      value={editForm.icon}
+                                      onChange={(e) => setEditForm({ ...editForm, icon: e.target.value })}
+                                      className="px-3 py-2 rounded-lg text-sm outline-none"
+                                      style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
+                                  >
+                                    {ICON_OPTIONS.map(({ name }) => (
+                                        <option key={name} value={name}>{name}</option>
+                                    ))}
+                                  </select>
+                                  <div className="flex items-center gap-1.5">
+                                    {COLOR_OPTIONS.map(({ name, value }) => (
+                                        <button
+                                            type="button"
+                                            key={value}
+                                            title={name}
+                                            onClick={() => setEditForm({ ...editForm, color: value })}
+                                            className="w-6 h-6 rounded-full"
+                                            style={{ background: value, border: editForm.color === value ? "2px solid var(--text)" : "2px solid transparent" }}
+                                        />
+                                    ))}
+                                  </div>
+                                  <input
+                                      type="time"
+                                      value={editForm.reminderTime}
+                                      onChange={(e) => setEditForm({ ...editForm, reminderTime: e.target.value })}
+                                      className="px-3 py-2 rounded-lg text-sm outline-none"
+                                      style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
+                                  />
+                                  <div className="flex items-center gap-1.5 ml-auto">
+                                    <button onClick={() => submitEdit(h.id)} className="p-1.5 rounded-lg" style={{ background: "var(--success-soft)" }} aria-label="Save">
+                                      <Check size={15} color="var(--green)" />
+                                    </button>
+                                    <button onClick={() => setEditingId(null)} className="p-1.5 rounded-lg" style={{ background: "var(--surface-2)" }} aria-label="Cancel">
+                                      <X size={15} style={{ color: "var(--text-muted)" }} />
+                                    </button>
+                                  </div>
                                 </div>
+                                <DaySchedulePicker value={editForm} onChange={setEditForm} />
                               </div>
-                              <DaySchedulePicker value={editForm} onChange={setEditForm} />
-                            </div>
-                        ) : (
-                            <div className="flex items-center gap-3">
-                              <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ background: h.color + "22" }}>
-                                <Icon size={17} color={h.color} />
+                          ) : (
+                              <div className="flex items-center gap-3">
+                                <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ background: h.color + "22" }}>
+                                  <Icon size={17} color={h.color} />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-sm font-medium" style={{ color: "var(--text)" }}>{h.title}</p>
+                                  <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                                    {scheduleLabel(h)}
+                                    {h.reminderTime ? ` · Reminder ${h.reminderTime.slice(0, 5)}` : ""}
+                                  </p>
+                                </div>
+                                <button onClick={() => startEdit(h)} className="p-1.5 rounded-lg" style={{ color: "var(--text-muted)" }} aria-label="Edit">
+                                  <Pencil size={15} />
+                                </button>
+                                <button onClick={() => remove(h.id)} className="p-1.5 rounded-lg" style={{ color: "var(--red)" }} aria-label="Delete">
+                                  <Trash2 size={15} />
+                                </button>
                               </div>
-                              <div className="flex-1 min-w-0">
-                                <p className="text-sm font-medium" style={{ color: "var(--text)" }}>{h.title}</p>
-                                <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                                  {scheduleLabel(h)}
-                                  {h.reminderTime ? ` · Reminder ${h.reminderTime.slice(0, 5)}` : ""}
-                                </p>
-                              </div>
-                              <button onClick={() => startEdit(h)} className="p-1.5 rounded-lg" style={{ color: "var(--text-muted)" }} aria-label="Edit">
-                                <Pencil size={15} />
-                              </button>
-                              <button onClick={() => remove(h.id)} className="p-1.5 rounded-lg" style={{ color: "#FF88AA" }} aria-label="Delete">
-                                <Trash2 size={15} />
-                              </button>
-                            </div>
-                        )}
-                      </div>
-                  );
-                })}
-              </div>
-          )}
-        </section>
+                          )}
+                        </div>
+                    );
+                  })}
+                </div>
+            )}
+          </div>
+        </details>
       </div>
   );
 }

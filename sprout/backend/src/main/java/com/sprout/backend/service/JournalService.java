@@ -13,19 +13,22 @@ import com.sprout.backend.repository.JournalImageRepository;
 import com.sprout.backend.security.UserPrincipal;
 import com.sprout.backend.util.ChallengeDayCalculator;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Arrays;
@@ -40,14 +43,17 @@ import java.util.UUID;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class JournalService {
 
+    private static final String SUPABASE_PREFIX = "supabase/";
     private static final Set<String> ALLOWED_CONTENT_TYPES =
             Set.of("image/png", "image/jpeg", "image/webp", "image/gif");
     private static final long MAX_FILE_SIZE_BYTES = 8L * 1024 * 1024; // 8MB
 
     private final JournalEntryRepository journalEntryRepository;
     private final JournalImageRepository journalImageRepository;
+    private final JournalImageStorage imageStorage;
 
     @Value("${sprout.uploads.dir:./uploads}")
     private String uploadsDir;
@@ -99,19 +105,31 @@ public class JournalService {
                         .entryDate(date)
                         .build()));
 
-        String storedName = UUID.randomUUID() + extensionFor(contentType);
-
+        String name = UUID.randomUUID() + extensionFor(contentType);
+        Long userId = principal.getId();
+        byte[] bytes;
         try {
-            Path dir = Paths.get(uploadsDir, "journal", String.valueOf(principal.getId()));
-            Files.createDirectories(dir);
-            Files.copy(file.getInputStream(), dir.resolve(storedName), StandardCopyOption.REPLACE_EXISTING);
+            bytes = file.getBytes();
         } catch (IOException e) {
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Couldn't save the image. Please try again.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Couldn't read the uploaded image.");
         }
+
+        imageStorage.upload(userId, name, contentType, bytes);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status != STATUS_ROLLED_BACK) return;
+                try {
+                    imageStorage.delete(userId, List.of(name));
+                } catch (ApiException ex) {
+                    log.warn("Could not remove a journal image after its database transaction rolled back.");
+                }
+            }
+        });
 
         JournalImage image = JournalImage.builder()
                 .journalEntry(entry)
-                .storedFileName(storedName)
+                .storedFileName(SUPABASE_PREFIX + name)
                 .originalFileName(file.getOriginalFilename())
                 .contentType(contentType)
                 .sizeBytes(file.getSize())
@@ -129,14 +147,33 @@ public class JournalService {
             throw new ApiException(HttpStatus.NOT_FOUND, "Image not found");
         }
 
-        Path filePath = Paths.get(uploadsDir, "journal", String.valueOf(principal.getId()), image.getStoredFileName());
-        try {
-            Files.deleteIfExists(filePath);
-        } catch (IOException ignored) {
-            // Best-effort — an orphaned file on disk isn't worth failing the request over.
-        }
-
         journalImageRepository.delete(image);
+        journalImageRepository.flush();
+        deleteStoredImages(principal.getId(), List.of(image.getStoredFileName()));
+    }
+
+    void deleteStoredImages(Long userId, List<String> storedNames) {
+        List<String> cloudNames = storedNames.stream()
+                .filter(name -> name.startsWith(SUPABASE_PREFIX))
+                .map(name -> name.substring(SUPABASE_PREFIX.length()))
+                .toList();
+        imageStorage.delete(userId, cloudNames);
+
+        // A rollback should preserve the old on-disk files as well as their database rows.
+        List<String> localNames = storedNames.stream().filter(name -> !name.startsWith(SUPABASE_PREFIX)).toList();
+        if (localNames.isEmpty()) return;
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                for (String name : localNames) {
+                    try {
+                        Files.deleteIfExists(legacyPath(userId, name));
+                    } catch (IOException ex) {
+                        log.warn("Could not remove a legacy journal image from disk.");
+                    }
+                }
+            }
+        });
     }
 
     /**
@@ -157,7 +194,12 @@ public class JournalService {
         JournalImage image = journalImageRepository.findByIdAndJournalEntryUserId(imageId, principal.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Image not found"));
 
-        Path filePath = Paths.get(uploadsDir, "journal", String.valueOf(principal.getId()), image.getStoredFileName());
+        String name = image.getStoredFileName();
+        if (name.startsWith(SUPABASE_PREFIX)) {
+            byte[] bytes = imageStorage.download(principal.getId(), name.substring(SUPABASE_PREFIX.length()));
+            return new ImageFile(new ByteArrayResource(bytes), image.getContentType(), image.getOriginalFileName());
+        }
+        Path filePath = legacyPath(principal.getId(), name);
         if (!Files.exists(filePath)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "Image not found");
         }
@@ -165,11 +207,16 @@ public class JournalService {
         return new ImageFile(new FileSystemResource(filePath), image.getContentType(), image.getOriginalFileName());
     }
 
+    private Path legacyPath(Long userId, String name) {
+        return Paths.get(uploadsDir, "journal", userId.toString(), name);
+    }
+
     private JournalResponse toResponse(User user, LocalDate date, JournalEntry entry) {
         int dayNumber = ChallengeDayCalculator.dayNumberFor(user.getChallengeStartDate(), date);
 
         if (entry == null) {
-            return new JournalResponse(null, date, dayNumber, null, null, null, null, null, List.of(), null, null);
+            return new JournalResponse(null, date, dayNumber, null, null, null, null, null,
+                    List.of(), imageStorage.isConfigured(), null, null);
         }
 
         List<JournalImageResponse> images = entry.getImages().stream().map(this::toImageResponse).toList();
@@ -178,7 +225,7 @@ public class JournalService {
                 entry.getId(), date, dayNumber,
                 entry.getMood() != null ? entry.getMood().name() : null,
                 entry.getGratitude(), entry.getWentWell(), entry.getCouldImprove(), entry.getContent(),
-                images, entry.getCreatedAt(), entry.getUpdatedAt()
+                images, imageStorage.isConfigured(), entry.getCreatedAt(), entry.getUpdatedAt()
         );
     }
 

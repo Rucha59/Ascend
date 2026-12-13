@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "../context/AuthContext";
 import Header from "../components/layout/Header";
 import TodayProgressCard from "../components/dashboard/TodayProgressCard";
@@ -8,6 +8,7 @@ import ProjectSummaryRow from "../components/dashboard/ProjectSummaryRow";
 import HabitModal from "../components/habits/HabitModal";
 import ProjectDetailModal from "../components/projects/ProjectDetailModal";
 import OnboardingTour, { ONBOARDING_STORAGE_KEY } from "../components/onboarding/OnboardingTour";
+import { UndoDeleteNotices, useUndoDelete } from "../components/common/UndoDelete";
 import { storage } from "../lib/storage";
 import { getToday } from "../api/days";
 import { markHabitLog, deleteHabit } from "../api/habits";
@@ -21,8 +22,14 @@ import {
   reorderTodos,
   toggleChecklistItemFromToday,
 } from "../api/todos";
-import { listProjects, createProject } from "../api/projects";
+import { listProjects, createProject, deleteChecklistItem } from "../api/projects";
 import { Loader2, RefreshCw } from "lucide-react";
+
+function deletionKey(item) {
+  if (item.source === "CHECKLIST") return `checklist-${item.itemId}`;
+  if (item.source === "MILESTONE") return null;
+  return `task-${item.id || item.taskId}`;
+}
 
 export default function HomeDashboard() {
   const { user } = useAuth();
@@ -31,7 +38,10 @@ export default function HomeDashboard() {
   const [todayData, setTodayData] = useState(null);
   const [tasks, setTasks] = useState([]);
   const [projects, setProjects] = useState([]);
+  const projectRequest = useRef(0);
+  const checklistRequests = useRef(new Set());
   const [error, setError] = useState("");
+  const { entries: deletions, scheduleDelete, undoDelete, error: deleteError, dismissError } = useUndoDelete();
 
   // Modals
   const [isHabitModalOpen, setIsHabitModalOpen] = useState(false);
@@ -52,6 +62,16 @@ export default function HomeDashboard() {
     return () => { active = false; };
   }, []);
 
+  const loadProjects = useCallback(async () => {
+    const request = ++projectRequest.current;
+    try {
+      const summaries = await listProjects();
+      if (request === projectRequest.current) setProjects(summaries);
+    } catch (err) {
+      console.error("Failed to load projects:", err);
+    }
+  }, []);
+
   // Load all dashboard data in parallel from the backend
   const loadDashboardData = useCallback(async (isSilent = false) => {
     if (!isSilent) setLoading(true);
@@ -59,7 +79,7 @@ export default function HomeDashboard() {
     setError("");
 
     try {
-      const [todayRes, todosRes, projectsRes] = await Promise.all([
+      const [todayRes, todosRes] = await Promise.all([
         getToday().catch((e) => {
           console.error("Failed to load today data:", e);
           return null;
@@ -68,22 +88,18 @@ export default function HomeDashboard() {
           console.error("Failed to load todos:", e);
           return [];
         }),
-        listProjects().catch((e) => {
-          console.error("Failed to load projects:", e);
-          return [];
-        }),
+        loadProjects(),
       ]);
 
       if (todayRes) setTodayData(todayRes);
       if (todosRes) setTasks(todosRes);
-      if (projectsRes) setProjects(projectsRes);
     } catch (err) {
       setError("Failed to sync data with Ascend server. Please check your connection.");
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [loadProjects]);
 
   useEffect(() => {
     loadDashboardData();
@@ -165,17 +181,18 @@ export default function HomeDashboard() {
   // 1-Click Task Toggle
   const handleToggleTask = async (item) => {
     if (item.source === "CHECKLIST") {
-      // Toggle checklist item under milestone
-      setTasks((prev) =>
-        prev.map((t) =>
-          t.itemId === item.itemId ? { ...t, completed: !t.completed } : t
-        )
-      );
+      if (checklistRequests.current.has(item.itemId)) return;
+      checklistRequests.current.add(item.itemId);
+      setChecklistTaskCompletion(item.itemId, !item.completed);
       try {
         await toggleChecklistItemFromToday(item.projectId, item.milestoneId, item.itemId);
+        void loadProjects();
       } catch (err) {
         console.error("Checklist toggle failed:", err);
-        loadDashboardData(true);
+        setChecklistTaskCompletion(item.itemId, item.completed);
+        setError("Could not update the checklist item. Please try again.");
+      } finally {
+        checklistRequests.current.delete(item.itemId);
       }
       return;
     }
@@ -208,20 +225,30 @@ export default function HomeDashboard() {
     }
   };
 
-  // Delete Task
-  const handleDeleteTask = async (taskId) => {
-    setTasks((prev) => prev.filter((t) => (t.id || t.taskId) !== taskId));
-    try {
-      await deleteTodo(taskId);
-    } catch (err) {
-      console.error("Task delete failed:", err);
-      loadDashboardData(true);
-    }
+  const setChecklistTaskCompletion = (itemId, completed) => {
+    setTasks((current) => current.map((task) => (
+      task.source === "CHECKLIST" && task.itemId === itemId ? { ...task, completed } : task
+    )));
+  };
+
+  const handleDeleteTask = (taskId) => {
+    scheduleDelete(`task-${taskId}`, "Task", () => deleteTodo(taskId));
+  };
+
+  const handleDeleteChecklistItem = (projectId, milestoneId, itemId) => {
+    scheduleDelete(`checklist-${itemId}`, "Checklist item", async () => {
+      await deleteChecklistItem(projectId, milestoneId, itemId);
+      void loadProjects();
+    });
   };
 
   const handleReorderTasks = async (reorderedTasks) => {
-    setTasks(reorderedTasks);
-    const orderedIds = reorderedTasks
+    const reordered = reorderedTasks.values();
+    const nextTasks = tasks
+      .filter((task) => deletions.get(deletionKey(task))?.phase !== "deleted")
+      .map((task) => deletions.has(deletionKey(task)) ? task : (reordered.next().value ?? task));
+    setTasks(nextTasks);
+    const orderedIds = nextTasks
       .filter((t) => t.source === "TASK" || (!t.source && (t.id || t.taskId)))
       .map((t) => t.taskId || t.id);
     if (orderedIds.length === 0) return;
@@ -243,8 +270,12 @@ export default function HomeDashboard() {
     }
   };
 
-  const pendingTasks = tasks.filter((t) => !t.completed).length;
-  const completedTasks = tasks.filter((t) => !!t.completed).length;
+  const visibleTasks = tasks.filter((task) => !deletions.has(deletionKey(task)));
+  const pendingTasks = visibleTasks.filter((t) => !t.completed).length;
+  const completedTasks = visibleTasks.filter((t) => !!t.completed).length;
+  const deletionNotices = (deleteError || [...deletions.values()].some((entry) => entry.phase === "undoable")) && (
+    <UndoDeleteNotices entries={deletions} onUndo={undoDelete} error={deleteError} onDismiss={dismissError} />
+  );
 
   return (
     <div className="min-h-screen bg-page flex flex-col pb-8">
@@ -301,7 +332,7 @@ export default function HomeDashboard() {
 
             {/* 3. Tasks Management directly on Home */}
             <TaskSection
-              tasks={tasks}
+              tasks={visibleTasks}
               onAddTask={handleAddTask}
               onToggleTask={handleToggleTask}
               onUpdateTask={handleUpdateTask}
@@ -309,7 +340,7 @@ export default function HomeDashboard() {
               onReorderTasks={handleReorderTasks}
             />
 
-            {/* 4. Active Projects with Milestone Progress */}
+            {/* 4. Active projects */}
             <ProjectSummaryRow
               projects={projects}
               onSelectProject={(proj) => setSelectedProject(proj)}
@@ -346,6 +377,14 @@ export default function HomeDashboard() {
           project={selectedProject}
           isOpen={!!selectedProject}
           onClose={() => setSelectedProject(null)}
+          deletions={deletions}
+          deletionNotices={deletionNotices}
+          checklistRequests={checklistRequests}
+          onDeleteItem={handleDeleteChecklistItem}
+          onChecklistSaved={(itemId, completed) => {
+            setChecklistTaskCompletion(itemId, completed);
+            void loadProjects();
+          }}
           onProjectUpdated={() => loadDashboardData(true)}
         />
       )}
@@ -355,6 +394,9 @@ export default function HomeDashboard() {
           projectsAvailable={projects.length > 0}
           onClose={() => setTourOpen(false)}
         />
+      )}
+      {!selectedProject && deletionNotices && (
+        <div className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-lg">{deletionNotices}</div>
       )}
     </div>
   );

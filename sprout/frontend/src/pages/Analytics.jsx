@@ -10,11 +10,9 @@ import PageHeader from "../components/PageHeader";
 // ─────────────────── palette / constants ───────────────────
 
 const C = {
-    peach:  "#FF8B6B",
-    teal:   "#4FC9A8",
-    moss:   "#8FBE7A",
-    sky:    "#8FA6FF",
-    rose:   "#FF88AA",
+    accent: "var(--accent)",
+    success: "var(--green)",
+    info: "var(--blue)",
     muted:  "var(--text-muted)",
     text:   "var(--text)",
     border: "var(--border)",
@@ -25,10 +23,10 @@ const C = {
 function heatColor(pct) {
     if (pct < 0) return "var(--surface-2)";   // no habits logged
     if (pct === 0) return "var(--border)";
-    if (pct < 34)  return "#FF8B6B33";
-    if (pct < 67)  return "#FF8B6B88";
-    if (pct < 100) return "#FF8B6Bbb";
-    return "#FF8B6B";
+    if (pct < 34)  return "color-mix(in srgb, var(--accent) 24%, var(--surface))";
+    if (pct < 67)  return "color-mix(in srgb, var(--accent) 52%, var(--surface))";
+    if (pct < 100) return "color-mix(in srgb, var(--accent) 74%, var(--surface))";
+    return "var(--accent)";
 }
 
 // ─────────────────── small components ───────────────────
@@ -59,7 +57,7 @@ const TOOLTIP_STYLE = {
     color: "var(--text)",
 };
 
-function PctBar({ pct, color = C.peach, label, sublabel }) {
+function PctBar({ pct, color = C.accent, label, sublabel }) {
     return (
         <div>
             <div className="flex justify-between items-baseline mb-1">
@@ -165,7 +163,7 @@ function Heatmap({ data }) {
                                                     height: CELL,
                                                     borderRadius: 3,
                                                     background: heatColor(cell.completionPct),
-                                                    outline: isHovered ? `2px solid ${C.peach}` : cell.hasJournalEntry ? `1.5px solid ${C.sky}44` : "none",
+                                                    outline: isHovered ? `2px solid ${C.accent}` : cell.hasJournalEntry ? `1.5px solid ${C.info}` : "none",
                                                     cursor: "pointer",
                                                     transition: "transform .1s",
                                                     transform: isHovered ? "scale(1.3)" : "scale(1)",
@@ -201,7 +199,7 @@ function Heatmap({ data }) {
                                     ? "No habit data"
                                     : `${hovered.completedHabits}/${hovered.totalHabits} habits · ${hovered.completionPct}%`}
                             </p>
-                            {hovered.hasJournalEntry && <p style={{ color: C.sky }}>📖 Journal written</p>}
+                            {hovered.hasJournalEntry && <p style={{ color: C.info }}>📖 Journal written</p>}
                         </div>
                     )}
                 </div>
@@ -215,7 +213,7 @@ function Heatmap({ data }) {
                 ))}
                 <span className="text-xs" style={{ color: C.muted }}>More</span>
                 <div className="flex items-center gap-1.5 ml-2 text-xs" style={{ color: C.muted }}>
-                    <div style={{ width: 12, height: 12, borderRadius: 3, background: "var(--border)", border: `1.5px solid ${C.sky}44` }} />
+                    <div style={{ width: 12, height: 12, borderRadius: 3, background: "var(--border)", border: `1.5px solid ${C.info}` }} />
                     Journal entry
                 </div>
             </div>
@@ -226,7 +224,7 @@ function Heatmap({ data }) {
 // ─────────────────── project progress ───────────────────
 
 function ProjectProgressCard({ project }) {
-    const color = project.progressPercent === 100 ? C.moss : C.peach;
+    const color = project.progressPercent === 100 ? C.success : C.accent;
     return (
         <div className="rounded-2xl p-4" style={{ background: "var(--surface-2)", border: "1px solid var(--border)" }}>
             <div className="flex items-start justify-between gap-2 mb-2">
@@ -273,7 +271,7 @@ export default function Analytics() {
         return (
             <div className="pt-6">
                 <PageHeader title="Analytics" />
-                <p className="mt-2" style={{ color: "#D1467A" }}>{error || "No data."}</p>
+                <p className="mt-2" style={{ color: "var(--red)" }}>{error || "No data."}</p>
             </div>
         );
     }
@@ -338,8 +336,8 @@ export default function Analytics() {
                                        interval={Math.floor(last30Days.length / 6)} />
                                 <YAxis domain={[0, 100]} tick={{ fill: C.muted, fontSize: 11 }} axisLine={false} tickLine={false} unit="%" />
                                 <Tooltip contentStyle={TOOLTIP_STYLE} formatter={v => [`${v}%`, "Completion"]} />
-                                <Line type="monotone" dataKey="completionPct" stroke={C.teal} strokeWidth={2.5}
-                                      dot={false} activeDot={{ r: 5, fill: C.teal }} />
+                                <Line type="monotone" dataKey="completionPct" stroke={C.accent} strokeWidth={2.5}
+                                      dot={false} activeDot={{ r: 5, fill: C.accent }} />
                             </LineChart>
                         </ResponsiveContainer>
                     </div>
@@ -364,7 +362,7 @@ export default function Analytics() {
                                 key={h.habitId}
                                 pct={h.completionPct}
                                 label={h.title}
-                                color={h.color || C.peach}
+                                color={h.color || C.accent}
                                 sublabel={`${h.completedDays} days completed out of ${h.totalDays}`}
                             />
                         ))}
@@ -378,7 +376,7 @@ export default function Analytics() {
                                     <Tooltip contentStyle={TOOLTIP_STYLE} formatter={v => [`${v}%`, "Completion"]} />
                                     <Bar dataKey="completionPct" radius={[0, 6, 6, 0]}>
                                         {habitBreakdown.map((h, i) => (
-                                            <Cell key={i} fill={h.color || C.peach} />
+                                            <Cell key={i} fill={h.color || C.accent} />
                                         ))}
                                     </Bar>
                                 </BarChart>
@@ -395,8 +393,8 @@ export default function Analytics() {
                      style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
                     <div className="flex items-center gap-4">
                         <div className="w-14 h-14 rounded-2xl flex items-center justify-center"
-                             style={{ background: C.sky + "22" }}>
-                            <BookOpen size={24} color={C.sky} />
+                             style={{ background: "var(--info-soft)" }}>
+                            <BookOpen size={24} color={C.info} />
                         </div>
                         <div>
                             <p className="font-display font-bold text-3xl" style={{ color: C.text }}>
@@ -407,8 +405,8 @@ export default function Analytics() {
                     </div>
                     <div className="flex items-center gap-4">
                         <div className="w-14 h-14 rounded-2xl flex items-center justify-center"
-                             style={{ background: C.teal + "22" }}>
-                            <Calendar size={24} color={C.teal} />
+                             style={{ background: "var(--accent-soft)" }}>
+                            <Calendar size={24} color={C.accent} />
                         </div>
                         <div>
                             <p className="font-display font-bold text-3xl" style={{ color: C.text }}>
@@ -431,8 +429,8 @@ export default function Analytics() {
                                 <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value, name) =>
                                     name === "Journal entry" ? [value ? "Yes" : "No", name] : [`${value}%`, name]
                                 } />
-                                <Bar yAxisId="habits" dataKey="completionPct" fill={C.peach} radius={[4, 4, 0, 0]} name="Habit completion" opacity={0.75} />
-                                <Bar yAxisId="journal" dataKey="journal" fill={C.sky} radius={[4, 4, 0, 0]} name="Journal entry" opacity={0.5} />
+                                <Bar yAxisId="habits" dataKey="completionPct" fill={C.accent} radius={[4, 4, 0, 0]} name="Habit completion" opacity={0.75} />
+                                <Bar yAxisId="journal" dataKey="journal" fill={C.info} radius={[4, 4, 0, 0]} name="Journal entry" opacity={0.5} />
                                 <Legend wrapperStyle={{ fontSize: 12, color: C.muted }} />
                             </BarChart>
                         </ResponsiveContainer>

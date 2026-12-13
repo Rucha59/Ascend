@@ -70,33 +70,33 @@ export default function VerifyEmail() {
     return (
         <div
             className="min-h-screen flex items-center justify-center px-6 py-12"
-            style={{ background: "#f2ede6" }}
+            style={{ background: "var(--bg)" }}
         >
             <div
                 className="w-full max-w-md rounded-[28px] p-8"
                 style={{
-                    background: "#faf7f2",
-                    border: "1px solid #ddd5c8",
+                    background: "var(--surface)",
+                    border: "1px solid var(--border)",
                     boxShadow: "0 20px 60px rgba(28, 23, 20, 0.08)",
                 }}
             >
                 <p
                     className="text-xs font-semibold tracking-widest uppercase mb-3"
-                    style={{ color: "#d95a2b" }}
+                    style={{ color: "var(--accent)" }}
                 >
                     Email verification
                 </p>
 
                 <h1
                     className="font-display font-black text-3xl"
-                    style={{ color: "#1c1714" }}
+                    style={{ color: "var(--text)" }}
                 >
                     Check your inbox.
                 </h1>
 
                 <p
                     className="text-sm mt-3 leading-relaxed"
-                    style={{ color: "#8a7d72" }}
+                    style={{ color: "var(--text-muted)" }}
                 >
                     We've sent a verification code to:
                     <br />
@@ -105,14 +105,14 @@ export default function VerifyEmail() {
 
                 {error && (
                     <div className="mt-5 p-3 rounded-xl text-sm"
-                         style={{ background: "#ff88aa22", color: "#b83c67" }}>
+                         style={{ background: "var(--danger-soft)", color: "var(--red)" }}>
                         {error}
                     </div>
                 )}
 
                 {message && (
                     <div className="mt-5 p-3 rounded-xl text-sm"
-                         style={{ background: "#dcfce7", color: "#166534" }}>
+                         style={{ background: "var(--success-soft)", color: "var(--green)" }}>
                         {message}
                     </div>
                 )}
@@ -120,7 +120,7 @@ export default function VerifyEmail() {
                 <form onSubmit={verify} className="mt-7 grid gap-4">
                     <label
                         className="text-xs font-semibold"
-                        style={{ color: "#4a3f35" }}
+                        style={{ color: "var(--text)" }}
                     >
                         6-digit verification code
                     </label>
@@ -138,9 +138,9 @@ export default function VerifyEmail() {
                         placeholder="000000"
                         className="w-full px-4 py-4 rounded-xl text-center text-2xl tracking-[0.5em] outline-none"
                         style={{
-                            background: "#f2ede6",
-                            border: "1px solid #ddd5c8",
-                            color: "#1c1714",
+                            background: "var(--bg)",
+                            border: "1px solid var(--border)",
+                            color: "var(--text)",
                         }}
                     />
 
@@ -148,14 +148,14 @@ export default function VerifyEmail() {
                         type="submit"
                         disabled={loading || otp.length !== 6}
                         className="w-full py-3.5 rounded-xl font-display font-bold text-sm disabled:opacity-60"
-                        style={{ background: "#d95a2b", color: "white" }}
+                        style={{ background: "var(--accent)", color: "var(--accent-fg)" }}
                     >
                         {loading ? "Verifying..." : "Verify email"}
                     </button>
                 </form>
 
                 <div className="mt-6 text-center">
-                    <p className="text-sm" style={{ color: "#8a7d72" }}>
+                    <p className="text-sm" style={{ color: "var(--text-muted)" }}>
                         Didn't receive the code?
                     </p>
 
@@ -164,7 +164,7 @@ export default function VerifyEmail() {
                         onClick={resend}
                         disabled={resending}
                         className="mt-2 text-sm font-semibold disabled:opacity-60"
-                        style={{ color: "#d95a2b" }}
+                        style={{ color: "var(--accent)" }}
                     >
                         {resending ? "Sending..." : "Resend code"}
                     </button>

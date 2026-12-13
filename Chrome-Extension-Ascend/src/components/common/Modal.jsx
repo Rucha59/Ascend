@@ -1,7 +1,7 @@
 import React, { useEffect } from "react";
 import { X } from "lucide-react";
 
-export default function Modal({ isOpen, onClose, title, children, maxWidth = "max-w-md" }) {
+export default function Modal({ isOpen, onClose, title, children, footer, maxWidth = "max-w-md" }) {
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === "Escape" && isOpen) {
@@ -45,6 +45,7 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = "ma
         <div className="flex-1 overflow-y-auto py-3">
           {children}
         </div>
+        {footer}
       </div>
     </div>
   );

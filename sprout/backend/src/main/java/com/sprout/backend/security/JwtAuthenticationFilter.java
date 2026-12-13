@@ -1,5 +1,7 @@
 package com.sprout.backend.security;
 
+import com.sprout.backend.repository.UserRepository;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -7,8 +9,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -19,8 +19,18 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
+    public static final String VERIFIED_TOKEN_ATTRIBUTE = "com.sprout.backend.verifiedAscendToken";
+
     private final JwtService jwtService;
-    private final UserDetailsService userDetailsService;
+    private final UserRepository userRepository;
+    private final TokenRevocationStore revocations;
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        return "POST".equals(request.getMethod())
+                && ("/api/auth/register-oauth".equals(path) || "/api/auth/supabase".equals(path));
+    }
 
     @Override
     protected void doFilterInternal(
@@ -31,64 +41,34 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String authHeader = request.getHeader("Authorization");
 
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")
+                || SecurityContextHolder.getContext().getAuthentication() != null) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        String token = authHeader.substring(7);
-
+        JwtService.VerifiedToken token;
         try {
-            String email = null;
-
-            // 1. Try normal Sprout JWT
-            try {
-                String username = jwtService.extractUsername(token);
-
-                if (username != null) {
-                    UserDetails userDetails =
-                            userDetailsService.loadUserByUsername(username);
-
-                    if (jwtService.isTokenValid(token, userDetails)) {
-                        email = username;
-                    }
-                }
-            } catch (Exception ignored) {
-                // Not a valid Sprout JWT.
-            }
-
-            // 2. If not a Sprout JWT, try Supabase JWT
-            if (email == null) {
-                email = jwtService.extractEmailFromSupabaseToken(token);
-            }
-
-            // 3. Authenticate the user
-            if (email != null &&
-                    SecurityContextHolder.getContext().getAuthentication() == null) {
-
-                UserDetails userDetails =
-                        userDetailsService.loadUserByUsername(email);
-
-                UsernamePasswordAuthenticationToken authToken =
-                        new UsernamePasswordAuthenticationToken(
-                                userDetails,
-                                null,
-                                userDetails.getAuthorities()
-                        );
-
-                authToken.setDetails(
-                        new WebAuthenticationDetailsSource()
-                                .buildDetails(request)
-                );
-
-                SecurityContextHolder.getContext()
-                        .setAuthentication(authToken);
-            }
-
-        } catch (Exception ignored) {
-            // Invalid token → continue as unauthenticated
+            token = jwtService.verify(authHeader.substring(7));
+        } catch (JwtException | IllegalArgumentException ignored) {
+            // Supabase tokens are accepted only by the sign-in exchange controller.
+            filterChain.doFilter(request, response);
+            return;
         }
 
+        if (revocations.isRevoked(token.id())) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        userRepository.findById(token.userId()).ifPresent(user -> {
+            UserPrincipal principal = new UserPrincipal(user);
+            var authToken = UsernamePasswordAuthenticationToken.authenticated(
+                    principal, null, principal.getAuthorities());
+            authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+            SecurityContextHolder.getContext().setAuthentication(authToken);
+            request.setAttribute(VERIFIED_TOKEN_ATTRIBUTE, token);
+        });
         filterChain.doFilter(request, response);
     }
 }

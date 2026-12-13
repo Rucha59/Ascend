@@ -5,21 +5,15 @@ import ThemeToggle from "./ThemeToggle";
 
 const WEBSITE_URL = "https://ascend-three-virid.vercel.app/";
 
-export default function Header({ todayDate, dayNumber, streak = 0, onHelp }) {
+export default function Header({ todayDate, streak = 0, onHelp }) {
   const { user, logout } = useAuth();
   const [showMenu, setShowMenu] = useState(false);
-
-  const formattedDate = todayDate
-    ? new Date(todayDate + "T00:00:00").toLocaleDateString(undefined, {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-      })
-    : new Date().toLocaleDateString(undefined, {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-      });
+  const date = todayDate ? new Date(`${todayDate}T00:00:00`) : new Date();
+  const formattedDate = date.toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
 
   const openWebsite = () => {
     chrome.tabs.create({ url: WEBSITE_URL });
@@ -30,15 +24,9 @@ export default function Header({ todayDate, dayNumber, streak = 0, onHelp }) {
 
   return (
     <header className="px-3.5 py-2.5 bg-surface border-b border-border sticky top-0 z-30 flex items-center justify-between shadow-sm">
-      {/* Brand and date */}
-      <div className="min-w-0 pr-2 flex items-center gap-2">
-        <span className="ascend-brand-mark w-7 h-7 rounded-md flex items-center justify-center shrink-0">
-          <img src="/icons/ascend-logo.png" alt="Ascend" className="ascend-brand-logo w-6 h-6 object-contain" />
-        </span>
-        <span className="text-[13px] font-bold text-text truncate block tracking-tight">
-          {formattedDate}
-        </span>
-      </div>
+      <h1 className="min-w-0 pr-2 text-sm font-bold text-text">
+        {todayDate ? <time dateTime={todayDate}>{formattedDate}</time> : formattedDate}
+      </h1>
 
       {/* Slim Right: Streak, Theme Toggle, Avatar */}
       <div className="flex items-center gap-2 shrink-0">

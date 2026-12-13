@@ -11,7 +11,6 @@ export default function TodayProgressCard({
       {/* Compact 56px Progress Ring with percentage */}
       <ProgressRing pct={completionPct} size={56} stroke={6} />
 
-      {/* Single line of count text */}
       <div className="flex-1 min-w-0">
         <p className="text-[13px] font-semibold text-text leading-snug">
           {totalHabits > 0

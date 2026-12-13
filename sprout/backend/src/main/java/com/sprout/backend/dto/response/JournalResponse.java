@@ -14,6 +14,7 @@ public record JournalResponse(
         String couldImprove,
         String content,
         List<JournalImageResponse> images,
+        boolean imageUploadsAvailable,
         Instant createdAt,
         Instant updatedAt
 ) {}

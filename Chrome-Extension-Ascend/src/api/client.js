@@ -27,7 +27,7 @@ export function setSessionToken(token) {
 api.interceptors.request.use(async (config) => {
   if (config.url === "/auth/register-oauth") return config;
 
-  if (config.url === "/users/me" && config.candidateToken) {
+  if ((config.url === "/users/me" || config.url === "/auth/logout") && config.candidateToken) {
     config.headers.Authorization = `Bearer ${config.candidateToken}`;
     return config;
   }

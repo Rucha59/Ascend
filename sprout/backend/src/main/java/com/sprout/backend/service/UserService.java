@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -23,6 +24,7 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final TodoRepository todoRepository;
+    private final JournalService journalService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -85,6 +87,9 @@ public class UserService {
         entityManager.createQuery("DELETE FROM Habit h WHERE h.user.id = :uid")
                 .setParameter("uid", userId).executeUpdate();
 
+        List<String> journalImages = entityManager.createQuery(
+                        "SELECT i.storedFileName FROM JournalImage i WHERE i.journalEntry.user.id = :uid", String.class)
+                .setParameter("uid", userId).getResultList();
         entityManager.createQuery("DELETE FROM JournalImage i WHERE i.journalEntry.id IN (SELECT j.id FROM JournalEntry j WHERE j.user.id = :uid)")
                 .setParameter("uid", userId).executeUpdate();
         entityManager.createQuery("DELETE FROM JournalEntry j WHERE j.user.id = :uid")
@@ -99,10 +104,9 @@ public class UserService {
 
         todoRepository.deleteAll(todoRepository.findByUserId(userId));
 
-        entityManager.createQuery("DELETE FROM GoogleCalendarConnection g WHERE g.userId = :uid")
-                .setParameter("uid", userId).executeUpdate();
-
         entityManager.flush();
         userRepository.delete(user);
+        userRepository.flush();
+        journalService.deleteStoredImages(userId, journalImages);
     }
 }

@@ -39,6 +39,10 @@ export async function getMe(candidateToken) {
   return response.data;
 }
 
+export function revokeSession(candidateToken) {
+  return api.post("/auth/logout", null, { candidateToken });
+}
+
 /**
  * Updates profile details (name, bio, timezone).
  */

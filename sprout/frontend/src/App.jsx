@@ -4,7 +4,6 @@ import { ThemeProvider } from "./context/ThemeContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
-import AuthCallback from "./pages/OAuth2Callback.jsx";
 import Dashboard from "./pages/Dashboard";
 import Habits from "./pages/Habits";
 import Todos from "./pages/Todos";
@@ -15,7 +14,7 @@ import Profile from "./pages/Profile";
 import SupabaseCallback from "./pages/SupabaseCallback.jsx";
 import HomeRoute from "./components/HomeRoute";
 import Privacy from "./pages/Privacy";
-import VerifyEmail from "./pages/VerifyEmail";
+// import VerifyEmail from "./pages/VerifyEmail";
 
 export default function App() {
   return (
@@ -28,12 +27,12 @@ export default function App() {
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Navigate to="/login" replace />} />
-              <Route path="/auth/callback" element={<AuthCallback />} />
               <Route
                   path="/auth/supabase-callback"
                   element={<SupabaseCallback />}
               />
-              <Route path="/verify-email" element={<VerifyEmail />} />
+              {/* <Route path="/verify-email" element={<VerifyEmail />} /> */}
+              <Route path="/verify-email" element={<Navigate to="/login" replace />} />
               <Route element={<ProtectedRoute />}>
                 <Route element={<Layout />}>
                   <Route path="/dashboard" element={<Dashboard />} />

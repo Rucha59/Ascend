@@ -21,9 +21,9 @@ import { listTodos, createTodo, updateTodo, toggleTodo, deleteTodo, reorderTodos
 
 
 const PRIORITIES = [
-    { id: "LOW", label: "Low", color: "#8FBE7A" },
-    { id: "MEDIUM", label: "Medium", color: "#8FA6FF" },
-    { id: "HIGH", label: "High", color: "#FF88AA" },
+    { id: "LOW", label: "Low", color: "var(--green)" },
+    { id: "MEDIUM", label: "Medium", color: "var(--blue)" },
+    { id: "HIGH", label: "High", color: "var(--red)" },
 ];
 
 const EMPTY_FORM = { title: "", notes: "", dueDate: "", priority: "MEDIUM", tagsText: "" };
@@ -215,7 +215,7 @@ export default function Todos() {
             </header>
 
             {error && (
-                <p className="text-sm px-3 py-2 rounded-xl" style={{ background: "#FF88AA22", color: "#D1467A" }}>{error}</p>
+                <p className="text-sm px-3 py-2 rounded-xl" style={{ background: "var(--danger-soft)", color: "var(--red)" }}>{error}</p>
             )}
 
             {showCreateForm && (
@@ -282,8 +282,8 @@ export default function Todos() {
                             disabled={creating}
                             className="px-5 py-2.5 rounded-full font-semibold"
                             style={{
-                                background: "#FF8B6B",
-                                color: "#3A1F16"
+                                background: "var(--accent)",
+                                color: "var(--accent-fg)"
                             }}
                         >
                             {creating ? "Creating..." : "Create task"}
@@ -360,8 +360,8 @@ export default function Todos() {
                                                             style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
                                                         />
                                                         <div className="flex items-center gap-1.5 ml-auto">
-                                                            <button type="button" onClick={() => submitEdit(t.id)} className="p-1.5 rounded-lg" style={{ background: "#8FBE7A22" }} aria-label="Save">
-                                                                <Check size={15} color="#8FBE7A" />
+                                                            <button type="button" onClick={() => submitEdit(t.id)} className="p-1.5 rounded-lg" style={{ background: "var(--success-soft)" }} aria-label="Save">
+                                                                <Check size={15} color="var(--green)" />
                                                             </button>
                                                             <button type="button" onClick={() => setEditingId(null)} className="p-1.5 rounded-lg" style={{ background: "var(--surface-2)" }} aria-label="Cancel">
                                                                 <X size={15} style={{ color: "var(--text-muted)" }} />
@@ -384,9 +384,9 @@ export default function Todos() {
                                                     <button type="button" onClick={() => handleToggle(t.id)} className="mt-0.5 shrink-0" aria-label="Toggle complete">
                                                         <div
                                                             className="w-5 h-5 rounded-md flex items-center justify-center"
-                                                            style={{ border: `2px solid ${t.completed ? "#8FBE7A" : "var(--border)"}`, background: t.completed ? "#8FBE7A" : "transparent" }}
+                                                            style={{ border: `2px solid ${t.completed ? "var(--green)" : "var(--border)"}`, background: t.completed ? "var(--green)" : "transparent" }}
                                                         >
-                                                            {t.completed && <Check size={13} color="#fff" />}
+                                                            {t.completed && <Check size={13} color="var(--bg)" />}
                                                         </div>
                                                     </button>
                                                     <div className="flex-1 min-w-0">
@@ -408,7 +408,7 @@ export default function Todos() {
                                                     <button type="button" onClick={() => startEdit(t)} className="p-1.5 rounded-lg shrink-0" style={{ color: "var(--text-muted)" }} aria-label="Edit">
                                                         <Pencil size={15} />
                                                     </button>
-                                                    <button type="button" onClick={() => remove(t.id)} className="p-1.5 rounded-lg shrink-0" style={{ color: "#FF88AA" }} aria-label="Delete">
+                                                    <button type="button" onClick={() => remove(t.id)} className="p-1.5 rounded-lg shrink-0" style={{ color: "var(--red)" }} aria-label="Delete">
                                                         <Trash2 size={15} />
                                                     </button>
                                                 </div>

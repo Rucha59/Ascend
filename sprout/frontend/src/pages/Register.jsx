@@ -3,11 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowUpRight, User, AtSign, Mail, Lock } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
-function getBackendOrigin() {
-  const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
-  return apiUrl.replace(/\/api\/?$/, "");
-}
-
 export default function Register() {
   const { register } = useAuth();
   const navigate = useNavigate();
@@ -54,10 +49,6 @@ export default function Register() {
       setLoading(false);
     }
   };
-
-  // const signInWithGoogle = () => {
-  //   window.location.href = `${getBackendOrigin()}/oauth2/authorization/google`;
-  // };
 
   return (
       <div

@@ -8,7 +8,6 @@ import {
   toggleChecklistItem,
   addChecklistItem,
   updateChecklistItem,
-  deleteChecklistItem,
   addMilestone,
   updateMilestone,
   deleteMilestone,
@@ -55,6 +54,7 @@ function SortableChecklistItem({
   isOverlay = false,
 }) {
   const isPending = item.optimistic === true;
+  const isSaving = item.saving === true;
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(item.title);
 
@@ -72,7 +72,7 @@ function SortableChecklistItem({
   } = useSortable({
     id: `item-${item.id}`,
     data: { type: "item", item, milestoneId },
-    disabled: editing || isOverlay || isPending,
+    disabled: editing || isOverlay || isPending || isSaving,
   });
 
   const style = isOverlay
@@ -94,7 +94,7 @@ function SortableChecklistItem({
     <div
       ref={isOverlay ? undefined : setNodeRef}
       style={style}
-      onClick={() => !isOverlay && !editing && !isPending && onToggle(milestoneId, item.id)}
+      onClick={() => !isOverlay && !editing && !isPending && !isSaving && onToggle(milestoneId, item.id, item.completed)}
       className={`group flex items-center gap-1.5 py-1 px-1.5 rounded text-xs transition-colors ${
         isPending ? "opacity-60 cursor-wait" : "cursor-pointer"
       } ${
@@ -112,7 +112,15 @@ function SortableChecklistItem({
         <GripVertical size={12} />
       </button>
 
-      <div
+      <button
+        type="button"
+        disabled={isOverlay || editing || isPending || isSaving}
+        aria-label={`Complete ${item.title}`}
+        aria-pressed={item.completed}
+        onClick={(e) => {
+          e.stopPropagation();
+          onToggle(milestoneId, item.id, item.completed);
+        }}
         className={`w-3.5 h-3.5 rounded flex items-center justify-center shrink-0 border transition-all ${
           item.completed
             ? "bg-primary border-primary text-on-primary"
@@ -120,7 +128,7 @@ function SortableChecklistItem({
         }`}
       >
         {item.completed && <Check size={10} strokeWidth={3} />}
-      </div>
+      </button>
 
       {editing ? (
         <form
@@ -169,7 +177,7 @@ function SortableChecklistItem({
           >
             {item.title}
           </span>
-          {!isOverlay && !isPending && (
+          {!isOverlay && !isPending && !isSaving && (
             <div
               className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0"
               onClick={(e) => e.stopPropagation()}
@@ -454,7 +462,10 @@ function SortableMilestoneCard({
   );
 }
 
-export default function ProjectDetailModal({ project, isOpen, onClose, onProjectUpdated }) {
+export default function ProjectDetailModal({
+  project, isOpen, onClose, onProjectUpdated, deletions, deletionNotices,
+  checklistRequests, onDeleteItem, onChecklistSaved,
+}) {
   const [projectData, setProjectData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [newItemTitle, setNewItemTitle] = useState({});
@@ -462,6 +473,8 @@ export default function ProjectDetailModal({ project, isOpen, onClose, onProject
   const [showAddMilestone, setShowAddMilestone] = useState(false);
   const [activeDrag, setActiveDrag] = useState(null);
   const [overMilestoneId, setOverMilestoneId] = useState(null);
+  const [pendingChecks, setPendingChecks] = useState({});
+  const [checklistError, setChecklistError] = useState("");
 
   const [editingProject, setEditingProject] = useState(false);
   const [confirmDeleteProject, setConfirmDeleteProject] = useState(false);
@@ -524,13 +537,32 @@ export default function ProjectDetailModal({ project, isOpen, onClose, onProject
     }
   };
 
-  const handleToggleItem = async (milestoneId, itemId) => {
+  const handleToggleItem = async (milestoneId, itemId, completed) => {
+    if (checklistRequests.current.has(itemId)) return;
+    checklistRequests.current.add(itemId);
+    setChecklistError("");
+    setPendingChecks((current) => ({ ...current, [itemId]: !completed }));
     try {
       const updated = await toggleChecklistItem(project.id, milestoneId, itemId);
-      setProjectData(updated);
-      onProjectUpdated?.();
+      const saved = updated.milestones.find((milestone) => milestone.id === milestoneId)
+        ?.checklistItems.find((item) => item.id === itemId);
+      if (!saved) throw new Error("Checklist update response did not include the item.");
+      setProjectData((current) => current && ({
+        ...current,
+        milestones: current.milestones.map((milestone) => ({
+          ...milestone,
+          checklistItems: milestone.checklistItems.map((item) => (
+            item.id === itemId ? { ...item, completed: saved.completed } : item
+          )),
+        })),
+      }));
+      onChecklistSaved(itemId, saved.completed);
     } catch (err) {
       console.error("Failed to toggle item:", err);
+      setChecklistError("Could not update the checklist item. Please try again.");
+    } finally {
+      checklistRequests.current.delete(itemId);
+      setPendingChecks(({ [itemId]: _, ...current }) => current);
     }
   };
 
@@ -587,16 +619,6 @@ export default function ProjectDetailModal({ project, isOpen, onClose, onProject
     }
   };
 
-  const handleDeleteItem = async (milestoneId, itemId) => {
-    try {
-      const updated = await deleteChecklistItem(project.id, milestoneId, itemId);
-      setProjectData(updated);
-      onProjectUpdated?.();
-    } catch (err) {
-      console.error("Failed to delete checklist item:", err);
-    }
-  };
-
   const handleAddMilestone = async (e) => {
     e.preventDefault();
     if (!newMilestoneName.trim()) return;
@@ -635,7 +657,24 @@ export default function ProjectDetailModal({ project, isOpen, onClose, onProject
   };
 
   const p = projectData || project;
-  const milestones = p?.milestones || [];
+  const milestones = (p?.milestones || []).map((milestone) => ({
+    ...milestone,
+    checklistItems: milestone.checklistItems.filter((item) => deletions.get(`checklist-${item.id}`)?.phase !== "deleted"),
+  }));
+  const visibleMilestones = milestones.map((milestone) => {
+    const checklistItems = milestone.checklistItems
+      .filter((item) => !deletions.has(`checklist-${item.id}`))
+      .map((item) => item.id in pendingChecks
+        ? { ...item, completed: pendingChecks[item.id], saving: true }
+        : item);
+    const totalItems = checklistItems.length;
+    const completedItems = checklistItems.filter((item) => item.completed).length;
+    const progressPercent = totalItems ? Math.round(100 * completedItems / totalItems) : 0;
+    return { ...milestone, checklistItems, totalItems, completedItems, progressPercent };
+  });
+  const overallProgress = visibleMilestones.length
+    ? Math.round(visibleMilestones.reduce((sum, milestone) => sum + milestone.progressPercent, 0) / visibleMilestones.length)
+    : 0;
 
   const handleDragStart = ({ active }) => {
     setActiveDrag(active.data.current || null);
@@ -734,7 +773,9 @@ export default function ProjectDetailModal({ project, isOpen, onClose, onProject
           overData.type === "item"
             ? Math.max(0, toItems.findIndex((i) => i.id === overData.item.id))
             : toItems.length;
-        toItems.splice(insertIndex, 0, activeData.item);
+        const movedItem = fromMs.checklistItems.find((item) => item.id === itemId);
+        if (!movedItem) return;
+        toItems.splice(insertIndex, 0, movedItem);
 
         setProjectData((prev) =>
           prev
@@ -771,6 +812,7 @@ export default function ProjectDetailModal({ project, isOpen, onClose, onProject
       isOpen={isOpen}
       onClose={onClose}
       title={p?.name || "Project Details"}
+      footer={deletionNotices}
       maxWidth="max-w-md"
     >
       {loading && !projectData ? (
@@ -779,6 +821,9 @@ export default function ProjectDetailModal({ project, isOpen, onClose, onProject
         </div>
       ) : (
         <div className="space-y-4">
+          {checklistError && (
+            <p role="alert" className="rounded bg-danger-surface px-3 py-2 text-xs text-danger">{checklistError}</p>
+          )}
           {/* Project Progress Header + Edit/Delete */}
           <div className="bg-surface-raised p-3 rounded-md border border-border space-y-2">
             {editingProject ? (
@@ -823,7 +868,7 @@ export default function ProjectDetailModal({ project, isOpen, onClose, onProject
                 <div className="flex items-center justify-between gap-2 text-xs font-semibold">
                   <span className="text-text-secondary">Overall Completion</span>
                   <div className="flex items-center gap-2">
-                    <span className="text-primary font-bold">{p?.progressPercent || 0}%</span>
+                    <span className="text-primary font-bold">{overallProgress}%</span>
                     <button
                       type="button"
                       onClick={() => {
@@ -851,7 +896,7 @@ export default function ProjectDetailModal({ project, isOpen, onClose, onProject
                     </button>
                   </div>
                 </div>
-                <ProgressBar pct={p?.progressPercent || 0} height={8} />
+                <ProgressBar pct={overallProgress} height={8} />
                 {p?.description && (
                   <p className="text-[12px] text-text-muted mt-1 leading-snug">
                     {p.description}
@@ -951,7 +996,7 @@ export default function ProjectDetailModal({ project, isOpen, onClose, onProject
                   strategy={verticalListSortingStrategy}
                 >
                   <div className="space-y-3">
-                    {milestones.map((ms) => (
+                    {visibleMilestones.map((ms) => (
                       <SortableMilestoneCard
                         key={ms.id}
                         ms={ms}
@@ -960,7 +1005,7 @@ export default function ProjectDetailModal({ project, isOpen, onClose, onProject
                         onToggleItem={handleToggleItem}
                         onAddItem={handleAddItem}
                         onUpdateItem={handleUpdateItem}
-                        onDeleteItem={handleDeleteItem}
+                        onDeleteItem={(milestoneId, itemId) => onDeleteItem(project.id, milestoneId, itemId)}
                         onUpdateMilestone={handleUpdateMilestone}
                         onDeleteMilestone={handleDeleteMilestone}
                         isItemDragOver={

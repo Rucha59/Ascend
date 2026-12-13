@@ -2,53 +2,34 @@ package com.sprout.backend.security;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
+import java.util.UUID;
 
 @Service
 public class JwtService {
 
-    @Value("${sprout.jwt.secret}")
-    private String secret;
+    private final SecretKey signingKey;
+    private final JwtParser parser;
+    private final long expirationMs;
 
-    @Value("${sprout.jwt.expiration-ms}")
-    private long expirationMs;
-
-    private SecretKey key() {
-        return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
-    }
-    @Value("${sprout.supabase.jwt-secret:}")
-    private String supabaseJwtSecret;
-
-    public String extractEmailFromSupabaseToken(String token) {
-        try {
-            if (supabaseJwtSecret == null || supabaseJwtSecret.isBlank()) {
-                return null;
-            }
-
-            SecretKey key = Keys.hmacShaKeyFor(
-                    supabaseJwtSecret.getBytes(StandardCharsets.UTF_8)
-            );
-
-            Claims claims = Jwts.parser()
-                    .verifyWith(key)
-                    .build()
-                    .parseSignedClaims(token)
-                    .getPayload();
-
-            return claims.get("email", String.class);
-
-        } catch (Exception e) {
-            return null;
+    public JwtService(@Value("${sprout.jwt.secret}") String secret,
+                      @Value("${sprout.jwt.expiration-ms}") long expirationMs) {
+        byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
+        if (secret.isBlank() || keyBytes.length < 32) {
+            throw new IllegalArgumentException("JWT_SECRET must be non-blank and at least 32 bytes.");
         }
+        this.signingKey = Keys.hmacShaKeyFor(keyBytes);
+        this.parser = Jwts.parser().verifyWith(signingKey).build();
+        this.expirationMs = expirationMs;
     }
 
     public String generateToken(UserPrincipal principal) {
@@ -57,39 +38,21 @@ public class JwtService {
         return Jwts.builder()
                 .subject(principal.getUsername())
                 .claim("uid", principal.getId())
+                .id(UUID.randomUUID().toString())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusMillis(expirationMs)))
-                .signWith(key())
+                .signWith(signingKey)
                 .compact();
     }
 
-    public String extractUsername(String token) {
-        return parseClaims(token).getSubject();
-    }
-
-    public boolean isTokenValid(String token, UserDetails userDetails) {
-        try {
-            String username = extractUsername(token);
-
-            return username.equals(userDetails.getUsername())
-                    && !isExpired(token);
-
-        } catch (JwtException | IllegalArgumentException e) {
-            return false;
+    public VerifiedToken verify(String token) {
+        Claims claims = parser.parseSignedClaims(token).getPayload();
+        Long userId = claims.get("uid", Long.class);
+        if (claims.getExpiration() == null || claims.getId() == null || userId == null || userId <= 0) {
+            throw new JwtException("Invalid Ascend token claims.");
         }
+        return new VerifiedToken(UUID.fromString(claims.getId()), userId, claims.getExpiration().toInstant());
     }
 
-    private boolean isExpired(String token) {
-        return parseClaims(token)
-                .getExpiration()
-                .before(new Date());
-    }
-
-    private Claims parseClaims(String token) {
-        return Jwts.parser()
-                .verifyWith(key())
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
-    }
+    public record VerifiedToken(UUID id, long userId, Instant expiresAt) {}
 }

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { storage } from "../lib/storage";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
-import { exchangeOAuthToken, getMe } from "../api/auth";
+import { exchangeOAuthToken, getMe, revokeSession } from "../api/auth";
 import { AUTH_EXPIRED_EVENT, setSessionToken, TOKEN_KEY } from "../api/client";
 
 const AuthContext = createContext(null);
@@ -240,18 +240,24 @@ export function AuthProvider({ children }) {
     setAuthError("");
     setLoading(true);
 
-    try {
+    const clearStoredSession = async () => {
       if (signingOutToken && signingOutToken === await storage.get(TOKEN_KEY)) {
         await storage.remove(TOKEN_KEY);
       }
-      if (isSupabaseConfigured()) {
-        await supabase.auth.signOut({ scope: "local" });
-      }
-    } catch {
-      setAuthError("Could not finish signing out. Please sign in again to continue.");
-    } finally {
-      setLoading(false);
+    };
+    const [ascend, provider, storageResult] = await Promise.allSettled([
+      signingOutToken && revokeSession(signingOutToken),
+      isSupabaseConfigured() && supabase.auth.signOut({ scope: "local" }),
+      clearStoredSession(),
+    ]);
+
+    const revocationFailed = ascend.status === "rejected" && ascend.reason?.response?.status !== 401;
+    const providerError = provider.status === "rejected" ? provider.reason : provider.value?.error;
+    if (revocationFailed || (providerError && providerError.name !== "AuthSessionMissingError") ||
+        storageResult.status === "rejected") {
+      setAuthError("Could not confirm that this session was signed out everywhere.");
     }
+    setLoading(false);
   };
 
   return (

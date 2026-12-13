@@ -123,10 +123,6 @@ export default function ProjectSummaryRow({
           {projects.map((proj) => {
             const totalMilestones = proj.totalMilestones || 0;
             const completedMilestones = proj.completedMilestones || 0;
-            const overallPct =
-              totalMilestones > 0
-                ? Math.round((completedMilestones / totalMilestones) * 100)
-                : 0;
 
             return (
               <div
@@ -165,9 +161,9 @@ export default function ProjectSummaryRow({
                   </div>
                 </div>
 
-                {/* 8px Progress Bar with Bold Percentage next to the bar */}
-                <div className="mt-2.5">
-                  <ProgressBar pct={overallPct} height={8} showLabel={true} />
+                <div className="mt-2.5 space-y-1">
+                  <p className="text-[11px] font-semibold text-text-secondary">Overall progress</p>
+                  <ProgressBar pct={proj.progressPercent} height={8} showLabel />
                 </div>
 
                 {/* Milestone counter label */}

@@ -22,7 +22,7 @@ public class JournalImage {
     @JoinColumn(name = "journal_entry_id", nullable = false)
     private JournalEntry journalEntry;
 
-    /** Randomly generated name the file is actually saved under on disk — never the original name. */
+    /** Generated storage reference, with a prefix for Supabase objects. */
     @Column(nullable = false)
     private String storedFileName;
 

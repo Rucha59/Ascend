@@ -16,9 +16,9 @@ const LINKS = [
 export default function Sidebar() {
   const { logout } = useAuth();
   const navigate = useNavigate();
-    const handleLogout = () => {
-        logout();
-        navigate("/");
+    const handleLogout = async () => {
+        const signedOut = await logout();
+        navigate(signedOut ? "/" : "/login");
     };
   return (
     <aside

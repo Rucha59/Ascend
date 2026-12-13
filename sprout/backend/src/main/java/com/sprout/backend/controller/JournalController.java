@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @RestController
@@ -83,10 +86,13 @@ public class JournalController {
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long imageId) {
         JournalService.ImageFile file = journalService.loadImageFile(principal, imageId);
-        String disposition = "inline; filename=\"" + (file.fileName() != null ? file.fileName() : "image") + "\"";
+        ContentDisposition disposition = ContentDisposition.inline()
+                .filename(file.fileName() != null ? file.fileName() : "image", StandardCharsets.UTF_8)
+                .build();
         return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .contentType(MediaType.parseMediaType(file.contentType()))
-                .header(HttpHeaders.CONTENT_DISPOSITION, disposition)
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                 .body(file.resource());
     }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
     ArrowRight, BookOpen, Check, CheckCircle2, ChevronRight,
     Circle, FolderKanban, GripVertical, MinusCircle, Plus,
@@ -95,7 +95,7 @@ function TaskPriority({ priority }) {
     if (priority === "HIGH")
         return <span className="text-[13px] font-bold" style={{ color: "var(--accent)" }}>HIGH</span>;
     if (priority === "MEDIUM" || priority === "MED")
-        return <span className="text-[13px] font-bold" style={{ color: "#7a6f64" }}>MED</span>;
+        return <span className="text-[13px] font-bold" style={{ color: "var(--text-muted)" }}>MED</span>;
     if (priority === "LOW")
         return <span className="text-[13px] font-bold px-2 py-0.5 rounded-full" style={{ background: "var(--surface-2)", color: "var(--text-muted)" }}>LOW</span>;
     return null;
@@ -111,8 +111,8 @@ function QuickAddTodo({ onAdded }) {
 
     const PRI_OPTS = [
         { id: "HIGH",   label: "High",   bg: "var(--surface-2)", fg: "var(--accent)" },
-        { id: "MEDIUM", label: "Medium", bg: "#e8e1fb", fg: "#5f49d6" },
-        { id: "LOW",    label: "Low",    bg: "#e8e3da", fg: "#8b8174" },
+        { id: "MEDIUM", label: "Medium", bg: "var(--info-soft)", fg: "var(--blue)" },
+        { id: "LOW",    label: "Low",    bg: "var(--surface-2)", fg: "var(--text-muted)" },
     ];
 
     const openForm = () => {
@@ -207,7 +207,7 @@ function QuickAddTodo({ onAdded }) {
                     className="px-5 py-1.5 rounded-full text-[13px] font-bold"
                     style={{
                         background: title.trim() && !saving ? "var(--accent)" : "var(--surface-2)",
-                        color: title.trim() && !saving ? "#fff" : "var(--text-muted)",
+                        color: title.trim() && !saving ? "var(--accent-fg)" : "var(--text-muted)",
                         border: "none",
                         cursor: title.trim() && !saving ? "pointer" : "not-allowed",
                     }}
@@ -219,9 +219,9 @@ function QuickAddTodo({ onAdded }) {
     );
 }
 
-/* ─── TodoRow — TASK / MILESTONE / CHECKLIST / CALENDAR ─── */
+/* ─── TodoRow — TASK / MILESTONE / CHECKLIST ─── */
 function TodoRow({ item, onToggleTask, onToggleChecklist }) {
-    const isTaskRow = item.source !== "MILESTONE" && item.source !== "CHECKLIST" && item.source !== "CALENDAR";
+    const isTaskRow = item.source !== "MILESTONE" && item.source !== "CHECKLIST";
     const {
         attributes,
         listeners,
@@ -236,7 +236,7 @@ function TodoRow({ item, onToggleTask, onToggleChecklist }) {
         return (
             <div
                 className="rounded-lg px-4 py-3 flex items-center gap-3"
-                style={{ background: "#fef3ec", border: "1.5px solid #e8a87c" }}
+                style={{ background: "var(--accent-soft)", border: "1.5px solid var(--border)" }}
             >
                 <FolderKanban size={17} color="var(--accent)" style={{ flexShrink: 0 }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -276,11 +276,11 @@ function TodoRow({ item, onToggleTask, onToggleChecklist }) {
                         className="flex items-center justify-center rounded-md"
                         style={{
                             width: 20, height: 20,
-                            border: `1.8px solid ${item.completed ? "#4b7a36" : "#d0c6b7"}`,
-                            background: item.completed ? "#4b7a36" : "transparent",
+                            border: `1.8px solid ${item.completed ? "var(--green)" : "var(--border)"}`,
+                            background: item.completed ? "var(--green)" : "transparent",
                         }}
                     >
-                        {item.completed && <Check size={11} color="#fff" strokeWidth={3} />}
+                        {item.completed && <Check size={11} color="var(--bg)" strokeWidth={3} />}
                     </div>
                 </button>
                 <span
@@ -292,32 +292,6 @@ function TodoRow({ item, onToggleTask, onToggleChecklist }) {
                     }}
                 >
           {item.title}
-        </span>
-            </div>
-        );
-    }
-
-    /* CALENDAR — read-only */
-    if (item.source === "CALENDAR") {
-        const time = item.time
-            ? item.allDay
-                ? "All day"
-                : new Date(item.time).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
-            : "";
-        return (
-            <div
-                className="rounded-lg px-4 py-3 flex items-center gap-4"
-                style={{ background: "var(--surface)", border: "1px solid var(--border)" }}
-            >
-        <span className="text-[13px] font-bold shrink-0" style={{ color: "var(--accent)", minWidth: 56 }}>
-          {time}
-        </span>
-                <span className="flex-1 text-[17px]" style={{ color: "var(--text)" }}>{item.title}</span>
-                {item.notes && (
-                    <span className="text-[13px]" style={{ color: "var(--text-muted)" }}>{item.notes}</span>
-                )}
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0" style={{ background: "#e8e3da", color: "#8b8174" }}>
-          CAL
         </span>
             </div>
         );
@@ -357,11 +331,11 @@ function TodoRow({ item, onToggleTask, onToggleChecklist }) {
                     className="flex items-center justify-center rounded-md"
                     style={{
                         width: 22, height: 22,
-                        border: `1.8px solid ${item.completed ? "#4b7a36" : "#d0c6b7"}`,
-                        background: item.completed ? "#4b7a36" : "transparent",
+                        border: `1.8px solid ${item.completed ? "var(--green)" : "var(--border)"}`,
+                        background: item.completed ? "var(--green)" : "transparent",
                     }}
                 >
-                    {item.completed && <Check size={12} color="#fff" />}
+                    {item.completed && <Check size={12} color="var(--bg)" />}
                 </div>
             </button>
 
@@ -375,7 +349,7 @@ function TodoRow({ item, onToggleTask, onToggleChecklist }) {
             {!item.completed && item.dueDate && item.dueDate < new Date().toISOString().split("T")[0] && (
                 <span
                     className="px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0"
-                    style={{ background: "#FF88AA22", color: "#D1467A" }}
+                    style={{ background: "var(--danger-soft)", color: "var(--red)" }}
                 >
                     Overdue · {item.dueDate}
                 </span>
@@ -389,7 +363,6 @@ function TodoRow({ item, onToggleTask, onToggleChecklist }) {
 /* ─── Main Dashboard ─── */
 export default function Dashboard() {
     const { user } = useAuth();
-    const [searchParams, setSearchParams] = useSearchParams();
     const [today, setToday] = useState(null);
     const [analytics, setAnalytics] = useState(null);
     const [todoItems, setTodoItems] = useState([]);
@@ -422,14 +395,6 @@ export default function Dashboard() {
 
     const loadTodos = () =>
         getTodayTodos().then(setTodoItems).catch(() => {});
-
-    useEffect(() => {
-        const cp = searchParams.get("calendar");
-        if (!cp) return;
-        const next = new URLSearchParams(searchParams);
-        next.delete("calendar");
-        setSearchParams(next, { replace: true });
-    }, [searchParams, setSearchParams]);
 
     useEffect(() => { reload(); }, []);
 
@@ -498,8 +463,7 @@ export default function Dashboard() {
     /* Partition todo items by type */
     const taskRows       = todoItems.filter(i => i.source === "TASK");
     const milestoneBlock = todoItems.filter(i => i.source === "MILESTONE" || i.source === "CHECKLIST");
-    const calRows        = todoItems.filter(i => i.source === "CALENDAR");
-    const hasTodos       = taskRows.length > 0 || milestoneBlock.length > 0 || calRows.length > 0;
+    const hasTodos       = taskRows.length > 0 || milestoneBlock.length > 0;
 
     const handleTaskDragEnd = async ({ active, over }) => {
         if (!over || active.id === over.id) return;
@@ -521,7 +485,7 @@ export default function Dashboard() {
         <div className="dashboard-page mx-auto grid w-full max-w-[1100px] gap-5 pt-6 pb-12" style={{ color: "var(--text)" }}>
 
             {error && (
-                <p className="text-sm px-3 py-2 rounded-xl" style={{ background: "#FF88AA22", color: "#D1467A" }}>
+                <p className="text-sm px-3 py-2 rounded-xl" style={{ background: "var(--danger-soft)", color: "var(--red)" }}>
                     {error}
                 </p>
             )}
@@ -636,20 +600,6 @@ export default function Dashboard() {
                                 {milestoneBlock.map((item, i) => (
                                     <TodoRow
                                         key={item.source === "MILESTONE" ? `ms-${item.milestoneId}` : `ci-${item.itemId ?? i}`}
-                                        item={item}
-                                        onToggleTask={handleToggleTask}
-                                        onToggleChecklist={handleToggleChecklist}
-                                    />
-                                ))}
-                            </div>
-                        )}
-
-                        {/* 3 — Calendar events */}
-                        {calRows.length > 0 && (
-                            <div className="grid gap-2" style={{ marginTop: (taskRows.length > 0 || milestoneBlock.length > 0) ? 4 : 0 }}>
-                                {calRows.map(item => (
-                                    <TodoRow
-                                        key={`cal-${item.eventId}`}
                                         item={item}
                                         onToggleTask={handleToggleTask}
                                         onToggleChecklist={handleToggleChecklist}

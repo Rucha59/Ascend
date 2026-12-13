@@ -16,6 +16,7 @@ export function AuthProvider({ children }) {
   });
 
   const [loading, setLoading] = useState(true);
+  const [logoutError, setLogoutError] = useState("");
 
   useEffect(() => {
     const token = localStorage.getItem("sprout_token");
@@ -51,6 +52,7 @@ export function AuthProvider({ children }) {
         .finally(() => setLoading(false));
   }, []);
 
+  /* Email/password registration, verification, and sign-in are paused.
   // Exchange a verified Supabase session for a Sprout JWT.
   const exchangeSupabaseSession = async (session) => {
     if (!session?.access_token) {
@@ -147,7 +149,10 @@ export function AuthProvider({ children }) {
     return userData;
   };
 
+  */
+
   const googleLogin = async () => {
+    setLogoutError("");
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
@@ -159,12 +164,26 @@ export function AuthProvider({ children }) {
   };
 
   const logout = async () => {
-    await supabase.auth.signOut();
+    const token = localStorage.getItem("sprout_token");
+    const [ascend, provider] = await Promise.allSettled([
+      token && api.post("/auth/logout", null, {
+        headers: { Authorization: `Bearer ${token}` },
+        timeout: 10000,
+      }),
+      supabase.auth.signOut({ scope: "local" }),
+    ]);
 
-    localStorage.removeItem("sprout_token");
-    localStorage.removeItem("sprout_user");
+    const revocationFailed = ascend.status === "rejected" && ascend.reason?.response?.status !== 401;
+    const providerError = provider.status === "rejected" ? provider.reason : provider.value?.error;
+    const failed = revocationFailed || (providerError && providerError.name !== "AuthSessionMissingError");
+    setLogoutError(failed ? "Signed out on this device, but server sign-out could not be confirmed." : "");
 
-    setUser(null);
+    if (localStorage.getItem("sprout_token") === token) {
+      localStorage.removeItem("sprout_token");
+      localStorage.removeItem("sprout_user");
+      setUser(null);
+    }
+    return !failed;
   };
 
   return (
@@ -173,13 +192,14 @@ export function AuthProvider({ children }) {
             user,
             setUser,
             loading,
-            login,
-            register,
-            verifySignupOtp,
-            resendSignupOtp,
-            exchangeSupabaseSession,
+            // login,
+            // register,
+            // verifySignupOtp,
+            // resendSignupOtp,
+            // exchangeSupabaseSession,
             googleLogin,
             logout,
+            logoutError,
           }}
       >
         {children}

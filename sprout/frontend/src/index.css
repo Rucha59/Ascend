@@ -115,6 +115,14 @@
   filter: invert(1);
 }
 
+:root {
+  --accent-hover: color-mix(in srgb, var(--accent) 85%, var(--text));
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  --success-soft: color-mix(in srgb, var(--green) 14%, var(--surface));
+  --danger-soft: color-mix(in srgb, var(--red) 14%, var(--surface));
+  --info-soft: color-mix(in srgb, var(--blue) 14%, var(--surface));
+}
+
 /* ── Base ─────────────────────────────────────────────────── */
 body {
   font-family: "Nunito", system-ui, sans-serif;

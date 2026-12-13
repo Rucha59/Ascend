@@ -7,7 +7,6 @@ import {
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
-import { disconnectCalendar, getCalendarAuthUrl, getCalendarStatus } from "../api/calendar";
 import { getAnalytics } from "../api/analytics";
 import PageHeader from "../components/PageHeader";
 
@@ -160,7 +159,7 @@ function Btn({ children, onClick, variant = "primary", disabled = false, small =
   const styles = {
     primary: { background: "var(--accent)", color: "var(--accent-fg)", border: "1px solid transparent" },
     ghost:   { background: "var(--surface-2)", color: "var(--text)", border: "1px solid var(--border)" },
-    danger:  { background: "var(--red)", color: "#fff", border: "1px solid transparent" },
+    danger:  { background: "var(--red)", color: "var(--bg)", border: "1px solid transparent" },
   };
   return (
       <button
@@ -271,8 +270,6 @@ export default function Profile() {
   const [saved, setSaved] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
 
-  const [calendarStatus, setCalendarStatus] = useState({ connected: false });
-  const [calendarLoading, setCalendarLoading] = useState(true);
 
   const [analyticsData, setAnalyticsData] = useState(null);
 
@@ -297,10 +294,6 @@ export default function Profile() {
   }, [user]);
 
   useEffect(() => {
-    getCalendarStatus()
-        .then(setCalendarStatus)
-        .catch(() => setCalendarStatus({ connected: false }))
-        .finally(() => setCalendarLoading(false));
     getAnalytics()
         .then(setAnalyticsData)
         .catch(() => {});
@@ -365,7 +358,7 @@ export default function Profile() {
       await api.delete("/users/me");
       setDeleteModal(false);
       setDeleteInput("");
-      logout();
+      await logout();
       navigate("/login");
     } catch (err) {
       setDeleteError(err.response?.data?.message || "Couldn't delete account right now. Please try again.");
@@ -409,26 +402,10 @@ export default function Profile() {
     }
   };
 
-  const handleConnectCalendar = async () => {
-    try {
-      const url = await getCalendarAuthUrl();
-      window.location.href = url;
-    } catch (err) {
-      setStatusMsg(err.response?.data?.message || "Couldn't start Google Calendar connection.");
-    }
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login");
   };
-
-  const handleDisconnectCalendar = async () => {
-    try {
-      await disconnectCalendar();
-      setCalendarStatus({ connected: false });
-      setStatusMsg("Google Calendar disconnected.");
-    } catch {
-      setStatusMsg("Couldn't disconnect Google Calendar.");
-    }
-  };
-
-  const handleLogout = () => { logout(); navigate("/login"); };
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
@@ -453,10 +430,10 @@ export default function Profile() {
               <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 4 }}>
                 <div style={{
                   width: 68, height: 68, borderRadius: 18, flexShrink: 0,
-                  background: "linear-gradient(135deg, var(--accent), #F6C46A)",
+                  background: "var(--accent)",
                   display: "flex", alignItems: "center", justifyContent: "center",
                 }}>
-                  <span style={{ fontSize: "1.5rem", fontWeight: 800, color: "#fff" }}>{initials}</span>
+                  <span style={{ fontSize: "1.5rem", fontWeight: 800, color: "var(--accent-fg)" }}>{initials}</span>
                 </div>
                 <div>
                   <p style={{ fontWeight: 700, fontSize: "0.95rem", color: "var(--text)" }}>
@@ -465,7 +442,7 @@ export default function Profile() {
                   <p style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginTop: 2 }}>
                     {user?.email || "you@example.com"}
                   </p>
-                  <p style={{ fontSize: "0.72rem", color: "var(--text-faint)", marginTop: 4 }}>
+                  <p style={{ fontSize: "0.72rem", color: "var(--text-muted)", marginTop: 4 }}>
                     @{user?.username || "username"}
                   </p>
                 </div>
@@ -640,6 +617,8 @@ export default function Profile() {
             </div>
           </Section>
         </div>
+
+        <Section title="Google Calendar" subtitle="Google Calendar integration will be available later." />
 
         {/* ── Modals ── */}
 

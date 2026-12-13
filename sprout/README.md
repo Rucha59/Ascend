@@ -57,24 +57,39 @@ cd backend
 
 ### Configure environment variables
 
-`application.yml` reads all secrets and connection details from environment variables, with
-dev-friendly defaults so the app still boots without any setup. For anything beyond your own
-machine, set these for real:
+`application.yml` reads connection details from environment variables. Set `JWT_SECRET` and
+`SUPABASE_URL` before starting the backend. The website and extension both use Google sign-in
+through Supabase. Email/password registration, login, and verification are paused, with the
+legacy code retained for future use. Only Google OAuth sessions can be exchanged for an Ascend JWT.
 
 | Variable | Purpose | Local default |
 |---|---|---|
 | `DB_NAME` | Postgres database name | `sprout` |
 | `DB_USERNAME` | Postgres username | `postgres` |
 | `DB_PASSWORD` | Postgres password | `postgres` |
-| `JWT_SECRET` | HMAC signing key for JWTs — **must** be 32+ characters | a dev-only placeholder |
+| `JWT_SECRET` | Backend-only HMAC signing key for JWTs, at least 32 UTF-8 bytes | Required |
+| `SUPABASE_URL` | Supabase project URL used to verify access tokens from both clients | Required |
+| `SUPABASE_SERVICE_KEY` | Server-only Supabase secret or legacy service-role key for journal images | Required for new journal image uploads |
+| `SUPABASE_JOURNAL_BUCKET` | Name of the private bucket for journal images | `journal-images` |
 | `JWT_EXPIRATION_MS` | Token lifetime in milliseconds | `86400000` (24h) |
 | `CORS_ALLOWED_ORIGIN` | Origin allowed to call the API | `http://localhost:5173` |
 | `CHALLENGE_TOTAL_DAYS` | Length of the challenge, for the "Day N of ___" display | `75` |
-| `UPLOADS_DIR` | Where journal photos are written on disk | `./uploads` (relative to wherever the app runs) |
+| `UPLOADS_DIR` | Directory for habit evidence and legacy journal images | `./uploads` (relative to wherever the app runs) |
 
 See `src/main/resources/application-example.yml` for a copy-pasteable reference. Export them in
 your shell, an `.env` loaded by your shell profile, or your IDE's run configuration — just don't
 commit real secrets.
+
+Create the journal image bucket as **private** with an 8 MB maximum file size and PNG, JPEG,
+WebP, and GIF allowed. Keep direct client access disabled for this bucket. The backend checks
+journal ownership and reads images through the existing authenticated API. New uploads go to
+Supabase. Previously uploaded images still require the original `UPLOADS_DIR` files.
+
+Before starting the backend on a database for the first time or deploying session revocation,
+apply [the token revocation migration](backend/database/migrations/001_revoke_ascend_tokens.sql).
+Run it as the Spring database role so that role owns the new table. If you use a separate
+migration role, ensure Spring can select, insert, and delete rows and bypass RLS on this table.
+Old Ascend tokens require a fresh Google sign-in after the rollout.
 
 ```bash
 export DB_PASSWORD=your-local-postgres-password

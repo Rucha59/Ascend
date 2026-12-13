@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 export default function Login() {
-  const { googleLogin } = useAuth();
+  const { googleLogin, logoutError } = useAuth();
   const [error, setError] = useState("");
 
   const signInWithGoogle = async () => {
@@ -18,18 +18,18 @@ export default function Login() {
   return (
       <div
           className="min-h-screen flex items-center justify-center px-6 py-12"
-          style={{ background: "#f2ede6" }}
+          style={{ background: "var(--bg)" }}
       >
         <div className="w-full max-w-md">
 
           {/* Logo */}
           <div className="flex justify-center mb-8">
             <Link to="/" className="flex items-center gap-2.5">
-              <AscendLogo className="w-10 h-10" />
+              <AscendLogo className="w-10 h-10" themed />
 
               <span
                   className="font-display text-xl font-black tracking-widest"
-                  style={{ color: "#1c1714" }}
+                  style={{ color: "var(--text)" }}
               >
               ASCEND
             </span>
@@ -40,45 +40,45 @@ export default function Login() {
           <div
               className="rounded-[28px] p-7 sm:p-9"
               style={{
-                background: "#faf7f2",
-                border: "1px solid #ddd5c8",
+                background: "var(--surface)",
+                border: "1px solid var(--border)",
                 boxShadow: "0 20px 60px rgba(28, 23, 20, 0.08)",
               }}
           >
             <div className="mb-7">
               <p
                   className="text-xs font-semibold tracking-widest uppercase mb-3"
-                  style={{ color: "#d95a2b" }}
+                  style={{ color: "var(--accent)" }}
               >
                 Welcome back
               </p>
 
               <h1
                   className="font-display font-black text-3xl sm:text-4xl"
-                  style={{ color: "#1c1714" }}
+                  style={{ color: "var(--text)" }}
               >
                 Keep your momentum going.
               </h1>
 
               <p
                   className="text-sm mt-3 leading-relaxed"
-                  style={{ color: "#8a7d72" }}
+                  style={{ color: "var(--text-muted)" }}
               >
                 Log in to continue your challenge, habits, projects and daily
                 progress.
               </p>
             </div>
 
-            {error && (
+            {(error || logoutError) && (
                 <div
                     className="text-sm mb-5 px-4 py-3 rounded-xl"
                     style={{
-                      background: "#ff88aa22",
-                      color: "#b83c67",
-                      border: "1px solid #ff88aa55",
+                      background: "var(--danger-soft)",
+                      color: "var(--red)",
+                      border: "1px solid var(--red)",
                     }}
                 >
-                  {error}
+                  {error || logoutError}
                 </div>
             )}
 
@@ -87,9 +87,9 @@ export default function Login() {
                 onClick={signInWithGoogle}
                 className="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all hover:-translate-y-0.5"
                 style={{
-                  background: "#ffffff",
-                  color: "#1c1714",
-                  border: "1px solid #ddd5c8",
+                  background: "var(--surface-2)",
+                  color: "var(--text)",
+                  border: "1px solid var(--border)",
                 }}
             >
               <svg width="18" height="18" viewBox="0 0 24 24">
@@ -121,7 +121,7 @@ export default function Login() {
             <Link
                 to="/"
                 className="text-xs transition-colors hover:underline"
-                style={{ color: "#8a7d72" }}
+                style={{ color: "var(--text-muted)" }}
             >
               ← Back to Ascend
             </Link>

@@ -27,9 +27,7 @@ import {
   reorderMilestones, reorderChecklistItems, moveChecklistItem,
 } from "../api/projects";
 
-const PRIORITY_COLORS = { LOW: "#8FBE7A", MEDIUM: "#8FA6FF", HIGH: "#FF88AA" };
-
-function ProgressBar({ pct, color = "#FF8B6B", height = 6 }) {
+function ProgressBar({ pct, color = "var(--accent)", height = 6 }) {
   return (
     <div className="rounded-full overflow-hidden w-full" style={{ height, background: "var(--border)" }}>
       <div
@@ -122,9 +120,9 @@ function ChecklistRow({ projectId, milestoneId, item, onUpdated, onError, isOver
       <button onClick={toggle} className="shrink-0" aria-label="Toggle">
         <div
           className="w-4 h-4 rounded flex items-center justify-center"
-          style={{ border: `2px solid ${item.completed ? "#8FBE7A" : "var(--border)"}`, background: item.completed ? "#8FBE7A" : "transparent" }}
+          style={{ border: `2px solid ${item.completed ? "var(--green)" : "var(--border)"}`, background: item.completed ? "var(--green)" : "transparent" }}
         >
-          {item.completed && <Check size={11} color="#fff" />}
+          {item.completed && <Check size={11} color="var(--bg)" />}
         </div>
       </button>
         {editing ? (
@@ -162,7 +160,7 @@ function ChecklistRow({ projectId, milestoneId, item, onUpdated, onError, isOver
                     onClick={save}
                     className="p-1 rounded"
                 >
-                  <Check size={13} color="#8FBE7A" />
+                  <Check size={13} color="var(--green)" />
                 </button>
 
                 <button
@@ -173,7 +171,7 @@ function ChecklistRow({ projectId, milestoneId, item, onUpdated, onError, isOver
                     }}
                     className="p-1 rounded"
                 >
-                  <X size={13} color="#FF88AA" />
+                  <X size={13} color="var(--red)" />
                 </button>
               </>
           ) : (
@@ -189,9 +187,9 @@ function ChecklistRow({ projectId, milestoneId, item, onUpdated, onError, isOver
                 <button
                     type="button"
                     onClick={remove}
-                    className="p-1 rounded hover:bg-red-50"
+                    className="p-1 rounded hover:bg-[var(--danger-soft)]"
                 >
-                  <X size={13} color="#FF88AA" />
+                  <X size={13} color="var(--red)" />
                 </button>
               </>
           )}
@@ -236,7 +234,7 @@ function AddChecklistItemForm({ projectId, milestoneId, onAdded, onError }) {
       <button
         type="submit" disabled={saving || !title.trim()}
         className="text-xs px-2.5 py-1.5 rounded-lg font-display font-bold disabled:opacity-50"
-        style={{ background: "#FF8B6B", color: "#3A1F16" }}
+        style={{ background: "var(--accent)", color: "var(--accent-fg)" }}
       >
         <Plus size={13} />
       </button>
@@ -267,7 +265,7 @@ function MilestoneCard({ projectId, milestone, onUpdated, onError, isItemDragOve
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.35 : 1,
-    border: isItemDragOver ? "1.5px dashed #FF8B6B" : "1px solid var(--border)",
+    border: isItemDragOver ? "1.5px dashed var(--accent)" : "1px solid var(--border)",
   };
 
   const saveEdit = async () => {
@@ -291,7 +289,7 @@ function MilestoneCard({ projectId, milestone, onUpdated, onError, isItemDragOve
   };
 
   const overdueColor = milestone.dueDate && new Date(milestone.dueDate) < new Date() && milestone.progressPercent < 100
-    ? "#FF88AA" : "var(--text-muted)";
+    ? "var(--red)" : "var(--text-muted)";
 
   return (
     <div
@@ -333,8 +331,8 @@ function MilestoneCard({ projectId, milestone, onUpdated, onError, isItemDragOve
               className="text-xs px-2 py-1 rounded-lg outline-none"
               style={{ background: "var(--bg)", border: "1px solid var(--border)", color: "var(--text)" }}
             />
-            <button type="button" onClick={saveEdit} className="p-1 rounded-md" style={{ background: "#8FBE7A22" }}>
-              <Check size={13} color="#8FBE7A" />
+            <button type="button" onClick={saveEdit} className="p-1 rounded-md" style={{ background: "var(--success-soft)" }}>
+              <Check size={13} color="var(--green)" />
             </button>
             <button type="button" onClick={() => setEditing(false)} className="p-1 rounded-md" style={{ background: "var(--bg)" }}>
               <X size={13} style={{ color: "var(--text-muted)" }} />
@@ -351,12 +349,12 @@ function MilestoneCard({ projectId, milestone, onUpdated, onError, isItemDragOve
             <div className="flex items-center gap-3 shrink-0">
               <ProgressLabel pct={milestone.progressPercent} completedItems={milestone.completedItems} totalItems={milestone.totalItems} />
               <div className="w-20">
-                <ProgressBar pct={milestone.progressPercent} color={milestone.progressPercent === 100 ? "#8FBE7A" : "#8FA6FF"} />
+                <ProgressBar pct={milestone.progressPercent} color={milestone.progressPercent === 100 ? "var(--green)" : "var(--blue)"} />
               </div>
               <button type="button" onClick={e => { e.stopPropagation(); setEditing(true); }} className="p-1 rounded" style={{ color: "var(--text-muted)" }}>
                 <Pencil size={13} />
               </button>
-              <button type="button" onClick={e => { e.stopPropagation(); setConfirmDeleteOpen(true); }} className="p-1 rounded" style={{ color: "#FF88AA" }} aria-label="Delete milestone">
+              <button type="button" onClick={e => { e.stopPropagation(); setConfirmDeleteOpen(true); }} className="p-1 rounded" style={{ color: "var(--red)" }} aria-label="Delete milestone">
                 <Trash2 size={13} />
               </button>
             </div>
@@ -426,7 +424,7 @@ function MilestoneCard({ projectId, milestone, onUpdated, onError, isItemDragOve
                   remove();
                 }}
                 className="px-4 py-2 rounded-xl text-sm font-semibold"
-                style={{ background: "#FF88AA", color: "#3A1F16" }}
+                style={{ background: "var(--red)", color: "var(--bg)" }}
               >
                 Delete milestone
               </button>
@@ -630,7 +628,7 @@ function ProjectCard({ project: initial, onError, onDeleted }) {
   const daysLeft = project.deadline
     ? Math.ceil((new Date(project.deadline) - new Date()) / 86400000)
     : null;
-  const deadlineColor = daysLeft !== null && daysLeft < 7 && project.progressPercent < 100 ? "#FF88AA" : "var(--text-muted)";
+  const deadlineColor = daysLeft !== null && daysLeft < 7 && project.progressPercent < 100 ? "var(--red)" : "var(--text-muted)";
 
   return (
     <div className="rounded-xl overflow-hidden" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
@@ -660,7 +658,7 @@ function ProjectCard({ project: initial, onError, onDeleted }) {
                 className="text-sm px-3 py-2 rounded-xl outline-none"
                 style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
               />
-              <button onClick={saveProjectEdit} className="px-3 py-2 rounded-xl text-sm font-display font-bold" style={{ background: "#8FBE7A22", color: "#4C7A3B" }}>
+              <button onClick={saveProjectEdit} className="px-3 py-2 rounded-xl text-sm font-display font-bold" style={{ background: "var(--success-soft)", color: "var(--green)" }}>
                 <Check size={15} />
               </button>
               <button type="button" onClick={() => setEditingProject(false)} className="p-2 rounded-xl" style={{ color: "var(--text-muted)" }}>
@@ -691,7 +689,7 @@ function ProjectCard({ project: initial, onError, onDeleted }) {
               <button type="button" onClick={() => setEditingProject(true)} className="p-1.5 rounded-lg" style={{ color: "var(--text-muted)" }}>
                 <Pencil size={15} />
               </button>
-              <button type="button" onClick={() => setConfirmDeleteOpen(true)} className="p-1.5 rounded-lg" style={{ color: "#FF88AA" }}>
+              <button type="button" onClick={() => setConfirmDeleteOpen(true)} className="p-1.5 rounded-lg" style={{ color: "var(--red)" }}>
                 <Trash2 size={15} />
               </button>
             </div>
@@ -750,8 +748,8 @@ function ProjectCard({ project: initial, onError, onDeleted }) {
                 className="text-sm px-3 py-2 rounded-xl outline-none"
                 style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text)" }}
               />
-              <button type="submit" disabled={loadingDetails} className="p-2 rounded-xl disabled:opacity-60" style={{ background: "#8FBE7A22" }}>
-                <Check size={15} color="#8FBE7A" />
+              <button type="submit" disabled={loadingDetails} className="p-2 rounded-xl disabled:opacity-60" style={{ background: "var(--success-soft)" }}>
+                <Check size={15} color="var(--green)" />
               </button>
               <button type="button" onClick={() => setAddingMilestone(false)} className="p-2 rounded-xl" style={{ color: "var(--text-muted)" }}>
                 <X size={15} />
@@ -844,7 +842,7 @@ function ProjectCard({ project: initial, onError, onDeleted }) {
                 type="button"
                 onClick={handleDelete}
                 className="px-4 py-2 rounded-xl text-sm font-semibold"
-                style={{ background: "#FF88AA", color: "#3A1F16" }}
+                style={{ background: "var(--red)", color: "var(--bg)" }}
               >
                 Delete project
               </button>
@@ -904,14 +902,14 @@ export default function Projects() {
       </div>
 
       {error && (
-        <p className="text-sm px-3 py-2 rounded-xl" style={{ background: "#FF88AA22", color: "#D1467A" }}>{error}</p>
+        <p className="text-sm px-3 py-2 rounded-xl" style={{ background: "var(--danger-soft)", color: "var(--red)" }}>{error}</p>
       )}
 
       {!showCreateForm ? (
           <button
               onClick={() => setShowCreateForm(true)}
               className="font-display font-bold text-sm px-4 py-2.5 rounded-full flex items-center gap-1.5 w-fit"
-              style={{ background: "#FF8B6B", color: "#3A1F16" }}
+              style={{ background: "var(--accent)", color: "var(--accent-fg)" }}
           >
             <Plus size={15} /> New Project
           </button>
@@ -988,7 +986,7 @@ export default function Projects() {
                   type="submit"
                   disabled={creating}
                   className="font-display font-bold text-sm px-4 py-2.5 rounded-full flex items-center gap-1.5 disabled:opacity-60"
-                  style={{ background: "#FF8B6B", color: "#3A1F16" }}
+                  style={{ background: "var(--accent)", color: "var(--accent-fg)" }}
               >
                 <Plus size={15} />
                 {creating ? "Creating…" : "Create project"}

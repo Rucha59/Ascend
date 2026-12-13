@@ -5,14 +5,14 @@ export default function Privacy() {
     return (
         <div
             className="min-h-screen px-6 py-12"
-            style={{ background: "#f2ede6", color: "#1c1714" }}
+            style={{ background: "var(--bg)", color: "var(--text)" }}
         >
             <div className="max-w-3xl mx-auto">
 
                 {/* Header */}
                 <div className="flex items-center justify-between mb-12">
                     <Link to="/" className="flex items-center gap-2.5">
-                        <AscendLogo className="w-9 h-9" />
+                        <AscendLogo className="w-9 h-9" themed />
 
                         <span className="font-display text-lg font-black tracking-widest">
               ASCEND
@@ -22,7 +22,7 @@ export default function Privacy() {
                     <Link
                         to="/"
                         className="text-sm font-medium hover:underline"
-                        style={{ color: "#8a7d72" }}
+                        style={{ color: "var(--text-muted)" }}
                     >
                         Back to home
                     </Link>
@@ -32,14 +32,14 @@ export default function Privacy() {
                 <article
                     className="rounded-[28px] p-7 sm:p-10"
                     style={{
-                        background: "#faf7f2",
-                        border: "1px solid #ddd5c8",
+                        background: "var(--surface)",
+                        border: "1px solid var(--border)",
                         boxShadow: "0 15px 45px rgba(28, 23, 20, 0.06)",
                     }}
                 >
                     <p
                         className="text-xs font-semibold tracking-widest uppercase mb-3"
-                        style={{ color: "#d95a2b" }}
+                        style={{ color: "var(--accent)" }}
                     >
                         Privacy
                     </p>
@@ -50,7 +50,7 @@ export default function Privacy() {
 
                     <p
                         className="text-sm mb-10"
-                        style={{ color: "#8a7d72" }}
+                        style={{ color: "var(--text-muted)" }}
                     >
                         Last updated: December 7, 2026
                     </p>
@@ -127,8 +127,7 @@ export default function Privacy() {
 
                             <p className="mb-4">
                                 Google sign-in is used only for authentication and account
-                                creation. Ascend does not use the extension to read or manage
-                                Google Calendar events.
+                                creation. Ascend does not read or manage Google Calendar events.
                             </p>
 
                             <p>
@@ -312,7 +311,7 @@ export default function Privacy() {
 
                 <p
                     className="text-xs text-center mt-6"
-                    style={{ color: "#8a7d72" }}
+                    style={{ color: "var(--text-muted)" }}
                 >
                     © 2026 Ascend
                 </p>

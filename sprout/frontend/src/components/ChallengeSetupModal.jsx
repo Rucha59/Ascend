@@ -104,12 +104,12 @@ export default function ChallengeSetupModal({ isOpen, onClose, onComplete }) {
         style={{
           width: "100%",
           maxWidth: 520,
-          background: "var(--surface-card, #ffffff)",
-          border: "1px solid var(--border, #e5ded2)",
+          background: "var(--surface)",
+          border: "1px solid var(--border)",
           borderRadius: 24,
           padding: "28px",
           boxShadow: "0 25px 70px rgba(0,0,0,0.22)",
-          color: "var(--text, #1c1714)",
+          color: "var(--text)",
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -120,13 +120,13 @@ export default function ChallengeSetupModal({ isOpen, onClose, onComplete }) {
               width: 52,
               height: 52,
               borderRadius: 18,
-              background: "#FDE3D4",
-              color: "#C85C22",
+              background: "var(--accent-soft)",
+              color: "var(--accent)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               margin: "0 auto 12px",
-              boxShadow: "0 8px 20px rgba(200,92,34,0.15)",
+              boxShadow: "0 8px 20px var(--ring)",
             }}
           >
             <Target size={28} strokeWidth={2.5} />
@@ -134,7 +134,7 @@ export default function ChallengeSetupModal({ isOpen, onClose, onComplete }) {
           <h2 style={{ fontSize: "1.35rem", fontWeight: 800, margin: 0, letterSpacing: "-0.02em" }}>
             Set Your Challenge Goal
           </h2>
-          <p style={{ fontSize: "0.88rem", color: "var(--text-muted, #7a6f64)", marginTop: 6, lineHeight: 1.45 }}>
+          <p style={{ fontSize: "0.88rem", color: "var(--text-muted)", marginTop: 6, lineHeight: 1.45 }}>
             How many days of consistency do you want to commit to? Every habit, streak, and milestone will track toward this target.
           </p>
         </div>
@@ -144,8 +144,8 @@ export default function ChallengeSetupModal({ isOpen, onClose, onComplete }) {
             style={{
               padding: "10px 14px",
               borderRadius: 10,
-              background: "#FEE2E2",
-              color: "#DC2626",
+              background: "var(--danger-soft)",
+              color: "var(--red)",
               fontSize: "0.82rem",
               fontWeight: 600,
               marginBottom: 14,
@@ -170,11 +170,11 @@ export default function ChallengeSetupModal({ isOpen, onClose, onComplete }) {
                   padding: "14px 16px",
                   borderRadius: 14,
                   border: isSelected
-                    ? "2px solid #C85C22"
-                    : "1px solid var(--border, #e5ded2)",
+                    ? "2px solid var(--accent)"
+                    : "1px solid var(--border)",
                   background: isSelected
-                    ? "rgba(200,92,34,0.06)"
-                    : "var(--surface-2, #faf7f2)",
+                    ? "var(--accent-soft)"
+                    : "var(--surface-2)",
                   cursor: "pointer",
                   transition: "all 0.15s ease",
                 }}
@@ -185,12 +185,12 @@ export default function ChallengeSetupModal({ isOpen, onClose, onComplete }) {
                       width: 24,
                       height: 24,
                       borderRadius: 12,
-                      border: isSelected ? "2px solid #C85C22" : "2px solid #d0c6b7",
-                      background: isSelected ? "#C85C22" : "transparent",
+                      border: isSelected ? "2px solid var(--accent)" : "2px solid var(--border)",
+                      background: isSelected ? "var(--accent)" : "transparent",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      color: "#fff",
+                      color: "var(--accent-fg)",
                       flexShrink: 0,
                     }}
                   >
@@ -198,10 +198,10 @@ export default function ChallengeSetupModal({ isOpen, onClose, onComplete }) {
                   </div>
                   <div>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <span style={{ fontWeight: 800, fontSize: "1rem", color: "var(--text, #1c1714)" }}>
+                      <span style={{ fontWeight: 800, fontSize: "1rem", color: "var(--text)" }}>
                         {preset.title}
                       </span>
-                      <span style={{ fontSize: "0.8rem", color: "#C85C22", fontWeight: 700 }}>
+                      <span style={{ fontSize: "0.8rem", color: "var(--accent)", fontWeight: 700 }}>
                         · {preset.tagline}
                       </span>
                       {preset.badge && (
@@ -211,15 +211,15 @@ export default function ChallengeSetupModal({ isOpen, onClose, onComplete }) {
                             fontWeight: 700,
                             padding: "2px 7px",
                             borderRadius: 99,
-                            background: preset.highlight ? "#C85C22" : "var(--surface, #eee7dc)",
-                            color: preset.highlight ? "#fff" : "var(--text, #1c1714)",
+                            background: preset.highlight ? "var(--accent)" : "var(--surface)",
+                            color: preset.highlight ? "var(--accent-fg)" : "var(--text)",
                           }}
                         >
                           {preset.badge}
                         </span>
                       )}
                     </div>
-                    <p style={{ margin: "2px 0 0", fontSize: "0.78rem", color: "var(--text-muted, #7a6f64)" }}>
+                    <p style={{ margin: "2px 0 0", fontSize: "0.78rem", color: "var(--text-muted)" }}>
                       {preset.desc}
                     </p>
                   </div>
@@ -235,11 +235,11 @@ export default function ChallengeSetupModal({ isOpen, onClose, onComplete }) {
               padding: "14px 16px",
               borderRadius: 14,
               border: isCustom
-                ? "2px solid #C85C22"
-                : "1px solid var(--border, #e5ded2)",
+                ? "2px solid var(--accent)"
+                : "1px solid var(--border)",
               background: isCustom
-                ? "rgba(200,92,34,0.06)"
-                : "var(--surface-2, #faf7f2)",
+                ? "var(--accent-soft)"
+                : "var(--surface-2)",
               cursor: "pointer",
               transition: "all 0.15s ease",
             }}
@@ -250,22 +250,22 @@ export default function ChallengeSetupModal({ isOpen, onClose, onComplete }) {
                   width: 24,
                   height: 24,
                   borderRadius: 12,
-                  border: isCustom ? "2px solid #C85C22" : "2px solid #d0c6b7",
-                  background: isCustom ? "#C85C22" : "transparent",
+                  border: isCustom ? "2px solid var(--accent)" : "2px solid var(--border)",
+                  background: isCustom ? "var(--accent)" : "transparent",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  color: "#fff",
+                  color: "var(--accent-fg)",
                   flexShrink: 0,
                 }}
               >
                 {isCustom && <Check size={14} strokeWidth={3} />}
               </div>
               <div style={{ flex: 1 }}>
-                <span style={{ fontWeight: 800, fontSize: "0.95rem", color: "var(--text, #1c1714)" }}>
+                <span style={{ fontWeight: 800, fontSize: "0.95rem", color: "var(--text)" }}>
                   Custom Goal
                 </span>
-                <span style={{ fontSize: "0.8rem", color: "var(--text-muted, #7a6f64)", marginLeft: 6 }}>
+                <span style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginLeft: 6 }}>
                   Choose your own number of days (1–365)
                 </span>
 
@@ -283,16 +283,16 @@ export default function ChallengeSetupModal({ isOpen, onClose, onComplete }) {
                       style={{
                         padding: "8px 12px",
                         borderRadius: 8,
-                        border: "1px solid var(--border, #d0c6b7)",
-                        background: "var(--surface-card, #fff)",
-                        color: "var(--text, #1c1714)",
+                        border: "1px solid var(--border)",
+                        background: "var(--surface)",
+                        color: "var(--text)",
                         fontSize: "0.9rem",
                         fontWeight: 700,
                         width: 140,
                         outline: "none",
                       }}
                     />
-                    <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-muted, #7a6f64)" }}>
+                    <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "var(--text-muted)" }}>
                       days
                     </span>
                   </div>
@@ -304,7 +304,7 @@ export default function ChallengeSetupModal({ isOpen, onClose, onComplete }) {
 
         {/* Footer Actions */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 20 }}>
-          <p style={{ margin: 0, fontSize: "0.78rem", color: "var(--text-muted, #7a6f64)" }}>
+          <p style={{ margin: 0, fontSize: "0.78rem", color: "var(--text-muted)" }}>
             You can change this or restart anytime from Profile.
           </p>
           <button
@@ -313,8 +313,8 @@ export default function ChallengeSetupModal({ isOpen, onClose, onComplete }) {
             style={{
               padding: "11px 22px",
               borderRadius: 12,
-              background: "#C85C22",
-              color: "#fff",
+              background: "var(--accent)",
+              color: "var(--accent-fg)",
               border: "none",
               fontWeight: 700,
               fontSize: "0.92rem",
@@ -322,7 +322,7 @@ export default function ChallengeSetupModal({ isOpen, onClose, onComplete }) {
               display: "flex",
               alignItems: "center",
               gap: 8,
-              boxShadow: "0 4px 14px rgba(200,92,34,0.3)",
+              boxShadow: "0 4px 14px var(--ring)",
               transition: "transform 0.1s ease",
             }}
           >

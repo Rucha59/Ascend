@@ -13,11 +13,11 @@ import PageHeader from "../components/PageHeader";
 // ─────────────────────── constants ───────────────────────
 
 const MOODS = [
-  { id: "GREAT",  label: "Great", emoji: "🌟", color: "#8FBE7A" },
-  { id: "GOOD",   label: "Good",  emoji: "😊", color: "#4FC9A8" },
-  { id: "OKAY",   label: "Okay",  emoji: "😐", color: "#8FA6FF" },
-  { id: "ROUGH",  label: "Rough", emoji: "😔", color: "#FF8B6B" },
-  { id: "HARD",   label: "Hard",  emoji: "😞", color: "#FF88AA" },
+  { id: "GREAT",  label: "Great", emoji: "🌟", color: "var(--green)" },
+  { id: "GOOD",   label: "Good",  emoji: "😊", color: "var(--green)" },
+  { id: "OKAY",   label: "Okay",  emoji: "😐", color: "var(--blue)" },
+  { id: "ROUGH",  label: "Rough", emoji: "😔", color: "var(--accent)" },
+  { id: "HARD",   label: "Hard",  emoji: "😞", color: "var(--red)" },
 ];
 const MOOD_MAP = Object.fromEntries(MOODS.map(m => [m.id, m]));
 const DAY_LABELS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
@@ -132,11 +132,11 @@ function CalendarPanel({ selectedDate, todayIso, onSelectDate }) {
                   let border = "transparent";
 
                   if (isSelected) {
-                    bg = "#FF8B6B";
-                    textColor = "#3A1F16";
+                    bg = "var(--accent)";
+                    textColor = "var(--accent-fg)";
                   } else if (isToday) {
-                    border = "#FF8B6B";
-                    textColor = "#FF8B6B";
+                    border = "var(--accent)";
+                    textColor = "var(--accent)";
                   }
 
                   return (
@@ -153,11 +153,11 @@ function CalendarPanel({ selectedDate, todayIso, onSelectDate }) {
                         {isFilled && !isSelected && (
                             <span
                                 className="absolute rounded-full"
-                                style={{ width: 4, height: 4, bottom: 3, background: cell.outOfMonth ? "var(--border)" : "#FF8B6B" }}
+                                style={{ width: 4, height: 4, bottom: 3, background: cell.outOfMonth ? "var(--border)" : "var(--accent)" }}
                             />
                         )}
                         {isFilled && isSelected && (
-                            <span className="absolute rounded-full" style={{ width: 4, height: 4, bottom: 3, background: "rgba(255,255,255,0.7)" }} />
+                            <span className="absolute rounded-full" style={{ width: 4, height: 4, bottom: 3, background: "var(--accent-fg)" }} />
                         )}
                       </button>
                   );
@@ -178,10 +178,10 @@ function CalendarPanel({ selectedDate, todayIso, onSelectDate }) {
         {/* Legend */}
         <div className="flex items-center gap-4 flex-wrap">
           <div className="flex items-center gap-1.5 text-xs" style={{ color: "var(--text-muted)" }}>
-            <span className="w-2 h-2 rounded-full" style={{ background: "#FF8B6B" }} /> Written
+            <span className="w-2 h-2 rounded-full" style={{ background: "var(--accent)" }} /> Written
           </div>
           <div className="flex items-center gap-1.5 text-xs" style={{ color: "var(--text-muted)" }}>
-            <span className="w-3.5 h-3.5 rounded-md border-2 flex items-center justify-center text-[9px]" style={{ borderColor: "#FF8B6B", color: "#FF8B6B" }}>•</span> Today
+            <span className="w-3.5 h-3.5 rounded-md border-2 flex items-center justify-center text-[9px]" style={{ borderColor: "var(--accent)", color: "var(--accent)" }}>•</span> Today
           </div>
         </div>
       </div>
@@ -212,7 +212,7 @@ function EntryReadView({ entry, date, dayNumber, onEdit }) {
         </div>
 
         {mood && (
-            <div className="flex items-center gap-2 px-4 py-3 rounded-2xl" style={{ background: mood.color + "15", border: `1px solid ${mood.color}33` }}>
+            <div className="flex items-center gap-2 px-4 py-3 rounded-2xl" style={{ background: `color-mix(in srgb, ${mood.color} 10%, var(--surface))`, border: `1px solid color-mix(in srgb, ${mood.color} 25%, var(--border))` }}>
               <span className="text-xl">{mood.emoji}</span>
               <div>
                 <p className="text-xs" style={{ color: "var(--text-muted)" }}>Mood</p>
@@ -225,7 +225,7 @@ function EntryReadView({ entry, date, dayNumber, onEdit }) {
             <div className="py-8 text-center rounded-2xl" style={{ border: "1px dashed var(--border)" }}>
               <BookOpen size={28} style={{ color: "var(--border)", margin: "0 auto 8px" }} />
               <p className="text-sm" style={{ color: "var(--text-muted)" }}>No entry written yet.</p>
-              <button onClick={onEdit} className="mt-3 text-sm font-medium" style={{ color: "#FF8B6B" }}>
+              <button onClick={onEdit} className="mt-3 text-sm font-medium" style={{ color: "var(--accent)" }}>
                 Write one
               </button>
             </div>
@@ -342,7 +342,7 @@ function EntryEditForm({ date, entry, onSaved, onCancel }) {
 
   return (
       <div className="grid gap-4">
-        {error && <p className="text-sm px-3 py-2 rounded-xl" style={{ background: "#FF88AA22", color: "#D1467A" }}>{error}</p>}
+        {error && <p className="text-sm px-3 py-2 rounded-xl" style={{ background: "var(--danger-soft)", color: "var(--red)" }}>{error}</p>}
 
         {/* Mood */}
         <div className="rounded-2xl p-4" style={{ background: "var(--surface-2)", border: "1px solid var(--border)" }}>
@@ -355,7 +355,7 @@ function EntryEditForm({ date, entry, onSaved, onCancel }) {
                     className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full"
                     style={{
                       border: `1px solid ${form.mood === m.id ? m.color : "var(--border)"}`,
-                      background: form.mood === m.id ? m.color + "1f" : "transparent",
+                      background: form.mood === m.id ? `color-mix(in srgb, ${m.color} 14%, var(--surface))` : "transparent",
                       color: form.mood === m.id ? m.color : "var(--text-muted)",
                     }}
                 >
@@ -397,7 +397,7 @@ function EntryEditForm({ date, entry, onSaved, onCancel }) {
               <button
                   onClick={() => setPreview(p => !p)}
                   className="text-xs px-2 py-1 rounded-md ml-1"
-                  style={{ border: "1px solid var(--border)", color: preview ? "#FF8B6B" : "var(--text-muted)" }}
+                  style={{ border: "1px solid var(--border)", color: preview ? "var(--accent)" : "var(--text-muted)" }}
               >{preview ? "Edit" : "Preview"}</button>
             </div>
           </div>
@@ -418,24 +418,28 @@ function EntryEditForm({ date, entry, onSaved, onCancel }) {
         </div>
 
         {/* Photos */}
-        <div className="rounded-2xl p-4" style={{ background: "var(--surface-2)", border: "1px solid var(--border)" }}>
-          <div className="flex items-center justify-between mb-3">
-            <label className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>Photos</label>
-            <label className="text-xs flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg cursor-pointer" style={{ border: "1px solid var(--border)", color: "var(--text-muted)" }}>
-              <ImageIcon size={12} /> {uploading ? "Uploading…" : "Add photo"}
-              <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={handleUpload} disabled={uploading} className="hidden" />
-            </label>
-          </div>
-          {localEntry?.images?.length ? (
-              <div className="grid grid-cols-3 gap-2">
-                {localEntry.images.map(img => (
-                    <AuthImage key={img.id} url={img.url} alt={img.originalFileName} onDelete={() => handleDeleteImage(img.id)} />
-                ))}
+        {(entry?.imageUploadsAvailable || localEntry?.images?.length > 0) && (
+            <div className="rounded-2xl p-4" style={{ background: "var(--surface-2)", border: "1px solid var(--border)" }}>
+              <div className="flex items-center justify-between mb-3">
+                <p className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>Photos</p>
+                {entry?.imageUploadsAvailable && (
+                    <label className="text-xs flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg cursor-pointer" style={{ border: "1px solid var(--border)", color: "var(--text-muted)" }}>
+                      <ImageIcon size={12} /> {uploading ? "Uploading…" : "Add photo"}
+                      <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={handleUpload} disabled={uploading} className="hidden" />
+                    </label>
+                )}
               </div>
-          ) : (
-              <p className="text-xs" style={{ color: "var(--text-muted)" }}>No photos yet.</p>
-          )}
-        </div>
+              {localEntry?.images?.length ? (
+                  <div className="grid grid-cols-3 gap-2">
+                    {localEntry.images.map(img => (
+                        <AuthImage key={img.id} url={img.url} alt={img.originalFileName} onDelete={() => handleDeleteImage(img.id)} />
+                    ))}
+                  </div>
+              ) : (
+                  <p className="text-xs" style={{ color: "var(--text-muted)" }}>No photos yet.</p>
+              )}
+            </div>
+        )}
 
         {/* Save / Cancel */}
         <div className="flex items-center gap-3">
@@ -443,9 +447,9 @@ function EntryEditForm({ date, entry, onSaved, onCancel }) {
               onClick={save}
               disabled={saving}
               className="font-display font-bold text-sm px-5 py-2.5 rounded-full disabled:opacity-60"
-              style={{ background: "#FF8B6B", color: "#3A1F16" }}
+              style={{ background: "var(--accent)", color: "var(--accent-fg)" }}
           >{saving ? "Saving…" : "Save Entry"}</button>
-          {saved && <span className="text-sm" style={{ color: "#8FBE7A" }}>Saved.</span>}
+          {saved && <span className="text-sm" style={{ color: "var(--green)" }}>Saved.</span>}
           <button onClick={onCancel} className="text-sm ml-auto" style={{ color: "var(--text-muted)" }}>
             <X size={14} style={{ display: "inline", marginRight: 4 }} />Cancel
           </button>
@@ -549,7 +553,7 @@ export default function Journal() {
               {loadingEntry ? (
                   <p className="text-sm" style={{ color: "var(--text-muted)" }}>Loading entry…</p>
               ) : entryError ? (
-                  <p className="text-sm" style={{ color: "#D1467A" }}>{entryError}</p>
+                  <p className="text-sm" style={{ color: "var(--red)" }}>{entryError}</p>
               ) : editing ? (
                   <div>
                     <div className="flex items-center justify-between mb-4">

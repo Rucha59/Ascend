@@ -1,19 +1,19 @@
 package com.sprout.backend.service;
 
-import com.sprout.backend.dto.request.LoginRequest;
+// import com.sprout.backend.dto.request.LoginRequest;
 import com.sprout.backend.dto.request.RegisterOAuthRequest;
-import com.sprout.backend.dto.request.RegisterRequest;
+// import com.sprout.backend.dto.request.RegisterRequest;
 import com.sprout.backend.dto.response.AuthResponse;
 import com.sprout.backend.entity.User;
-import com.sprout.backend.exception.ApiException;
+// import com.sprout.backend.exception.ApiException;
 import com.sprout.backend.repository.UserRepository;
 import com.sprout.backend.security.JwtService;
 import com.sprout.backend.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+// import org.springframework.http.HttpStatus;
+// import org.springframework.security.authentication.AuthenticationManager;
+// import org.springframework.security.authentication.BadCredentialsException;
+// import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -27,8 +27,9 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
-    private final AuthenticationManager authenticationManager;
+    // private final AuthenticationManager authenticationManager;
 
+    /* Email/password authentication is paused.
     public AuthResponse register(RegisterRequest req) {
         if (userRepository.existsByEmail(req.email())) {
             throw new ApiException(HttpStatus.CONFLICT, "An account with this email already exists");
@@ -70,6 +71,8 @@ public class AuthService {
         String token = jwtService.generateToken(new UserPrincipal(user));
         return new AuthResponse(token, UserMapper.toResponse(user));
     }
+
+    */
 
     public AuthResponse registerOAuth(RegisterOAuthRequest req) {
 

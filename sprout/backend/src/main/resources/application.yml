@@ -5,14 +5,6 @@ spring:
       - "optional:file:../.env[.properties]"
   application:
     name: sprout-backend
-  sprout:
-    supabase:
-      url: ${SUPABASE_URL}
-      service-key: ${SUPABASE_SERVICE_KEY}
-      jwt-secret: ${SUPABASE_JWT_SECRET}   # ← add this
-      journal-bucket: ${SUPABASE_JOURNAL_BUCKET:journal-images}
-      evidence-bucket: ${SUPABASE_EVIDENCE_BUCKET:habit-evidence}
-
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/${DB_NAME:Sprout}}
     username: ${DB_USERNAME:postgres}
@@ -31,16 +23,6 @@ spring:
       # A little above the app's own 8MB check, so that check fires first with a friendlier message.
       max-file-size: 10MB
       max-request-size: 10MB
-  security:
-    oauth2:
-      client:
-        registration:
-          google:
-            client-id: ${GOOGLE_CLIENT_ID}
-            client-secret: ${GOOGLE_CLIENT_SECRET}
-            scope:
-              - email
-              - profile
 
 server:
   port: ${PORT:8080}
@@ -55,18 +37,18 @@ management:
       show-details: never
 
 sprout:
+  supabase:
+    url: ${SUPABASE_URL}
+    service-key: ${SUPABASE_SERVICE_KEY:}
+    journal-bucket: ${SUPABASE_JOURNAL_BUCKET:journal-images}
   challenge:
     total-days: ${CHALLENGE_TOTAL_DAYS:75}
   uploads:
-    # Where journal images are written on disk. Point this somewhere persistent outside the repo
-    # in any real deployment — it is not backed up or synced anywhere by default.
+    # Habit evidence and journal images uploaded before the move to Supabase.
     dir: ${UPLOADS_DIR:./uploads}
   jwt:
-    # Override via env var in real environments — this default is only here so `mvn spring-boot:run` works out of the box.
-    secret: ${JWT_SECRET:sprout-dev-secret-change-me-please-this-must-be-at-least-32-bytes-long}
+    secret: ${JWT_SECRET}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000} # 24h
   cors:
     allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
 #    allowed-origin: ${CORS_ALLOWED_ORIGIN}
-  oauth2:
-    frontend-redirect-uri: ${OAUTH2_FRONTEND_REDIRECT_URI:http://localhost:5173/oauth2/callback}
