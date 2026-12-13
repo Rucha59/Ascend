@@ -2,10 +2,12 @@ package com.sprout.backend.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sprout.backend.config.SecurityConfig;
+import com.sprout.backend.controller.AnalyticsController;
 import com.sprout.backend.controller.AuthController;
 import com.sprout.backend.controller.UserController;
 import com.sprout.backend.entity.User;
 import com.sprout.backend.repository.UserRepository;
+import com.sprout.backend.service.AnalyticsService;
 import com.sprout.backend.service.AuthService;
 import com.sprout.backend.service.UserMapper;
 import com.sprout.backend.service.UserService;
@@ -33,6 +35,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
@@ -41,8 +45,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest({AuthController.class, UserController.class})
-@Import({SecurityConfig.class, JwtAuthenticationFilter.class, JwtService.class,
+@WebMvcTest({AuthController.class, UserController.class, AnalyticsController.class})
+@Import({SecurityConfig.class, JwtAuthenticationFilter.class, JwtService.class, ApiRateLimits.class,
         UserDetailsServiceImpl.class, AuthService.class})
 class SupabaseSignInTest {
 
@@ -51,10 +55,12 @@ class SupabaseSignInTest {
 
     @Autowired private MockMvc mvc;
     @Autowired private ObjectMapper objectMapper;
+    @Autowired private JwtService jwtService;
     @MockBean private JwtDecoder decoder;
     @MockBean private UserRepository users;
     @MockBean private UserService userService;
     @MockBean private TokenRevocationStore revocations;
+    @MockBean private AnalyticsService analytics;
 
     @DynamicPropertySource
     static void signingKey(DynamicPropertyRegistry properties) {
@@ -78,6 +84,61 @@ class SupabaseSignInTest {
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
                 .andExpect(status().isForbidden())
                 .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
+    }
+
+    @Test
+    void signInAliasesShareAnIpLimitAndThrottlingKeepsCorsHeaders() throws Exception {
+        when(decoder.decode("over-limit")).thenThrow(new JwtException("Invalid token"));
+        for (int i = 0; i < 12; i++) {
+            String route = i % 2 == 0 ? "/api/auth/register-oauth" : "/api/auth/supabase";
+            mvc.perform(post(route)
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer over-limit")
+                            .with(request -> {
+                                request.setRemoteAddr("192.0.2.10");
+                                return request;
+                            }))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        mvc.perform(post("/api/auth/supabase")
+                        .header(HttpHeaders.ORIGIN, EXTENSION_ORIGIN)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer over-limit")
+                        .with(request -> {
+                            request.setRemoteAddr("192.0.2.10");
+                            return request;
+                        }))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists(HttpHeaders.RETRY_AFTER))
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, EXTENSION_ORIGIN));
+        verify(decoder, times(12)).decode("over-limit");
+    }
+
+    @Test
+    void analyticsLimitIsSharedBySessionsButLeavesOtherAccountsAndProfileUsable() throws Exception {
+        User first = User.builder().id(71L).username("first").email("first@example.test").build();
+        User second = User.builder().id(72L).username("second").email("second@example.test").build();
+        when(users.findById(71L)).thenReturn(Optional.of(first));
+        when(users.findById(72L)).thenReturn(Optional.of(second));
+        when(userService.getCurrentUser(any(UserPrincipal.class))).thenReturn(UserMapper.toResponse(first));
+
+        String website = jwtService.generateToken(new UserPrincipal(first));
+        String extension = jwtService.generateToken(new UserPrincipal(first));
+        for (int i = 0; i < 12; i++) {
+            mvc.perform(get("/api/analytics")
+                            .header(HttpHeaders.ORIGIN, i % 2 == 0 ? WEBSITE_ORIGIN : EXTENSION_ORIGIN)
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + (i % 2 == 0 ? website : extension)))
+                    .andExpect(status().isOk());
+        }
+
+        mvc.perform(get("/api/analytics").header(HttpHeaders.AUTHORIZATION, "Bearer " + extension))
+                .andExpect(status().isTooManyRequests());
+        mvc.perform(get("/api/analytics")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtService.generateToken(new UserPrincipal(second))))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + website))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/auth/logout").header(HttpHeaders.AUTHORIZATION, "Bearer " + website))
+                .andExpect(status().isNoContent());
     }
 
     @Test

@@ -7,6 +7,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.server.PathContainer;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
@@ -24,12 +25,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final UserRepository userRepository;
     private final TokenRevocationStore revocations;
+    private final ApiRateLimits rateLimits;
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI().substring(request.getContextPath().length());
-        return "POST".equals(request.getMethod())
-                && ("/api/auth/register-oauth".equals(path) || "/api/auth/supabase".equals(path));
+        return "OPTIONS".equals(request.getMethod());
     }
 
     @Override
@@ -38,6 +38,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain)
             throws ServletException, IOException {
+
+        PathContainer path = ApiRateLimits.path(request);
+        long retryAfter = rateLimits.beforeAuthentication(request, path);
+        if (retryAfter > 0) {
+            ApiRateLimits.reject(response, retryAfter);
+            return;
+        }
+        if (ApiRateLimits.isSignIn(request.getMethod(), path)) {
+            filterChain.doFilter(request, response);
+            return;
+        }
 
         String authHeader = request.getHeader("Authorization");
 
@@ -58,6 +69,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if (revocations.isRevoked(token.id())) {
             filterChain.doFilter(request, response);
+            return;
+        }
+
+        retryAfter = rateLimits.afterAuthentication(token.userId(), request.getMethod(), path);
+        if (retryAfter > 0) {
+            ApiRateLimits.reject(response, retryAfter);
             return;
         }
 
