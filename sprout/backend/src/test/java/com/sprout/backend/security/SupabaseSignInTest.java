@@ -1,6 +1,6 @@
 package com.sprout.backend.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.sprout.backend.config.SecurityConfig;
 import com.sprout.backend.controller.AnalyticsController;
 import com.sprout.backend.controller.AuthController;
@@ -18,8 +18,8 @@ import com.sprout.backend.service.UserMapper;
 import com.sprout.backend.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
@@ -68,14 +68,14 @@ class SupabaseSignInTest {
     @Autowired private MockMvc mvc;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private JwtService jwtService;
-    @MockBean private JwtDecoder decoder;
-    @MockBean private UserRepository users;
-    @MockBean private UserService userService;
-    @MockBean private AccountDeletionService accountDeletion;
-    @MockBean private SupabaseAccountAdmin accountAdmin;
-    @MockBean private TokenRevocationStore revocations;
-    @MockBean private AnalyticsService analytics;
-    @MockBean private HabitEvidenceService habitEvidence;
+    @MockitoBean private JwtDecoder decoder;
+    @MockitoBean private UserRepository users;
+    @MockitoBean private UserService userService;
+    @MockitoBean private AccountDeletionService accountDeletion;
+    @MockitoBean private SupabaseAccountAdmin accountAdmin;
+    @MockitoBean private TokenRevocationStore revocations;
+    @MockitoBean private AnalyticsService analytics;
+    @MockitoBean private HabitEvidenceService habitEvidence;
 
     @DynamicPropertySource
     static void signingKey(DynamicPropertyRegistry properties) {

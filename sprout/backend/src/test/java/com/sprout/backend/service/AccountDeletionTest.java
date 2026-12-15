@@ -1,7 +1,7 @@
 package com.sprout.backend.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.sprout.backend.entity.ChecklistItem;
 import com.sprout.backend.entity.Habit;
 import com.sprout.backend.entity.HabitEvidencePhoto;
@@ -23,9 +23,9 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -80,7 +80,7 @@ class AccountDeletionTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private UserRepository users;
     @Autowired private AccountDeletionService accountDeletion;
-    @MockBean private JwtDecoder decoder;
+    @MockitoBean private JwtDecoder decoder;
 
     @DynamicPropertySource
     static void isolatedServices(DynamicPropertyRegistry properties) {

@@ -27,6 +27,11 @@ spring:
 server:
   port: ${PORT:8080}
 
+logging:
+  level:
+    # Hibernate's startup report includes the full JDBC URL.
+    org.hibernate.orm.connections.pooling: warn
+
 management:
   endpoints:
     web:
