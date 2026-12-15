@@ -87,6 +87,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register-oauth", "/api/auth/supabase").permitAll()
+                        // Pause new habit photos until uploads have persistent storage and file validation.
+                        .requestMatchers(HttpMethod.POST, "/api/habits/{habitId}/logs/images").denyAll()
                         .requestMatchers("/actuator/health").permitAll()
                         .anyRequest().authenticated()
                 )

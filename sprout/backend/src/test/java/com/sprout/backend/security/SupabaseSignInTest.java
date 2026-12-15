@@ -4,11 +4,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sprout.backend.config.SecurityConfig;
 import com.sprout.backend.controller.AnalyticsController;
 import com.sprout.backend.controller.AuthController;
+import com.sprout.backend.controller.HabitEvidenceController;
+import com.sprout.backend.controller.HabitEvidenceFileController;
 import com.sprout.backend.controller.UserController;
 import com.sprout.backend.entity.User;
 import com.sprout.backend.repository.UserRepository;
 import com.sprout.backend.service.AnalyticsService;
 import com.sprout.backend.service.AuthService;
+import com.sprout.backend.service.HabitEvidenceService;
 import com.sprout.backend.service.UserMapper;
 import com.sprout.backend.service.UserService;
 import org.junit.jupiter.api.Test;
@@ -16,7 +19,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
@@ -34,18 +39,23 @@ import java.util.concurrent.ConcurrentHashMap;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest({AuthController.class, UserController.class, AnalyticsController.class})
+@WebMvcTest({AuthController.class, UserController.class, AnalyticsController.class,
+        HabitEvidenceController.class, HabitEvidenceFileController.class})
 @Import({SecurityConfig.class, JwtAuthenticationFilter.class, JwtService.class, ApiRateLimits.class,
         UserDetailsServiceImpl.class, AuthService.class})
 class SupabaseSignInTest {
@@ -61,11 +71,36 @@ class SupabaseSignInTest {
     @MockBean private UserService userService;
     @MockBean private TokenRevocationStore revocations;
     @MockBean private AnalyticsService analytics;
+    @MockBean private HabitEvidenceService habitEvidence;
 
     @DynamicPropertySource
     static void signingKey(DynamicPropertyRegistry properties) {
         properties.add("sprout.jwt.secret", UUID.randomUUID()::toString);
         properties.add("sprout.cors.allowed-origin", () -> WEBSITE_ORIGIN + ", " + EXTENSION_ORIGIN);
+    }
+
+    @Test
+    void pausesNewHabitPhotosWhileExistingPhotosAndStatsRemainAccessible() throws Exception {
+        User user = User.builder().id(80L).username("habit-user").email("habit@example.test").build();
+        when(users.findById(user.getId())).thenReturn(Optional.of(user));
+        String authorization = "Bearer " + jwtService.generateToken(new UserPrincipal(user));
+
+        mvc.perform(multipart("/api/habits/5/logs/images")
+                        .file(new MockMultipartFile("file", "example.png", "image/png", new byte[] {1}))
+                        .header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(habitEvidence);
+
+        when(habitEvidence.loadPhotoFile(any(UserPrincipal.class), eq(9L)))
+                .thenReturn(new HabitEvidenceService.ImageFile(new ByteArrayResource(new byte[] {1}),
+                        "image/png", "example.png"));
+        mvc.perform(get("/api/habits/evidence/images/9/file").header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isOk());
+        mvc.perform(delete("/api/habits/5/logs/images/9").header(HttpHeaders.AUTHORIZATION, authorization))
+                .andExpect(status().isNoContent());
+        mvc.perform(post("/api/habits/5/logs/stats").header(HttpHeaders.AUTHORIZATION, authorization)
+                        .contentType("application/json").content("{\"label\":\"distance\",\"value\":1}"))
+                .andExpect(status().isCreated());
     }
 
     @Test

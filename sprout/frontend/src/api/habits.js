@@ -28,13 +28,6 @@ export const deleteHabitStat = (habitId, statId, date) => {
   return api.delete(`/habits/${habitId}/logs/stats/${statId}`, { params });
 };
 
-export const addHabitPhoto = (habitId, file, date) => {
-  const formData = new FormData();
-  formData.append("file", file);
-  const params = date ? { date } : {};
-  return api.post(`/habits/${habitId}/logs/images`, formData, { params }).then((r) => r.data);
-};
-
 export const deleteHabitPhoto = (habitId, photoId, date) => {
   const params = date ? { date } : {};
   return api.delete(`/habits/${habitId}/logs/images/${photoId}`, { params });

@@ -358,10 +358,10 @@ export default function Home() {
         {
             tag: "Habit Tracker",
             title: "Track every day of your challenge",
-            description: "Set a challenge duration — 30, 75, 100 days — and Ascend tracks every single day. Mark habits complete, add photos and notes, and watch your streak grow.",
+            description: "Set a challenge duration — 30, 75, 100 days — and Ascend tracks every single day. Mark habits complete, add notes, and watch your streak grow.",
             details: [
                 "Custom day targets — 30, 66, 75, 100 days or any number",
-                "Daily check-ins with photo and note attachments",
+                "Daily check-ins with notes",
                 "Streak tracking and one-tap reset when you restart",
                 "Reminder notifications for each habit",
             ],
