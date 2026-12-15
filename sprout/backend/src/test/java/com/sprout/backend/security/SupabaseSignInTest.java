@@ -9,9 +9,11 @@ import com.sprout.backend.controller.HabitEvidenceFileController;
 import com.sprout.backend.controller.UserController;
 import com.sprout.backend.entity.User;
 import com.sprout.backend.repository.UserRepository;
+import com.sprout.backend.service.AccountDeletionService;
 import com.sprout.backend.service.AnalyticsService;
 import com.sprout.backend.service.AuthService;
 import com.sprout.backend.service.HabitEvidenceService;
+import com.sprout.backend.service.SupabaseAccountAdmin;
 import com.sprout.backend.service.UserMapper;
 import com.sprout.backend.service.UserService;
 import org.junit.jupiter.api.Test;
@@ -69,6 +71,8 @@ class SupabaseSignInTest {
     @MockBean private JwtDecoder decoder;
     @MockBean private UserRepository users;
     @MockBean private UserService userService;
+    @MockBean private AccountDeletionService accountDeletion;
+    @MockBean private SupabaseAccountAdmin accountAdmin;
     @MockBean private TokenRevocationStore revocations;
     @MockBean private AnalyticsService analytics;
     @MockBean private HabitEvidenceService habitEvidence;
@@ -179,12 +183,13 @@ class SupabaseSignInTest {
     @Test
     void exchangesSupabaseTokenForAscendTokenThatCanReadProfile() throws Exception {
         User user = User.builder().id(42L).username("example").email("example@example.test").build();
-        when(users.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(users.lockByEmail(user.getEmail())).thenReturn(Optional.of(user));
         when(users.findById(user.getId())).thenReturn(Optional.of(user));
         when(userService.getCurrentUser(any(UserPrincipal.class))).thenAnswer(invocation ->
                 UserMapper.toResponse(invocation.<UserPrincipal>getArgument(0).getUser()));
         when(decoder.decode("supabase-session")).thenReturn(Jwt.withTokenValue("supabase-session")
                 .header("alg", "ES256")
+                .subject(UUID.randomUUID().toString())
                 .claim("email", user.getEmail())
                 .claim("amr", List.of(Map.of("method", "oauth")))
                 .claim("app_metadata", Map.of("provider", "email", "providers", List.of("email", "google")))
@@ -213,11 +218,12 @@ class SupabaseSignInTest {
     @Test
     void logoutRevokesOnlyTheAscendTokenPresentedByThatSession() throws Exception {
         User user = User.builder().id(42L).username("example").email("example@example.test").build();
-        when(users.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(users.lockByEmail(user.getEmail())).thenReturn(Optional.of(user));
         when(users.findById(user.getId())).thenReturn(Optional.of(user));
         when(userService.getCurrentUser(any(UserPrincipal.class))).thenReturn(UserMapper.toResponse(user));
         when(decoder.decode("google-session")).thenReturn(Jwt.withTokenValue("google-session")
                 .header("alg", "ES256")
+                .subject(UUID.randomUUID().toString())
                 .claim("email", user.getEmail())
                 .claim("amr", List.of(Map.of("method", "oauth")))
                 .claim("app_metadata", Map.of("provider", "google"))

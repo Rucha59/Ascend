@@ -2,11 +2,14 @@ package com.sprout.backend.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Entity
+@DynamicUpdate
 @Table(name = "users", uniqueConstraints = {
         @UniqueConstraint(columnNames = "email"),
         @UniqueConstraint(columnNames = "username")
@@ -30,6 +33,12 @@ public class User {
 
     @Column(nullable = false, unique = true)
     private String email;
+
+    @Column(name = "supabase_user_id", unique = true)
+    private UUID supabaseUserId;
+
+    @Column(name = "deletion_pending", nullable = false, updatable = false, columnDefinition = "boolean default false")
+    private boolean deletionPending;
 
     /** BCrypt hash — never the raw password. */
     @Column(nullable = false)

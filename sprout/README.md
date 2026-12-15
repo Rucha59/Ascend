@@ -70,6 +70,7 @@ legacy code retained for future use. Only Google OAuth sessions can be exchanged
 | `JWT_SECRET` | Backend-only HMAC signing key for JWTs, at least 32 UTF-8 bytes | Required |
 | `SUPABASE_URL` | Supabase project URL used to verify access tokens from both clients | Required |
 | `SUPABASE_SERVICE_KEY` | Server-only Supabase secret or legacy service-role key for journal images | Required for new journal image uploads |
+| `SUPABASE_ACCOUNT_ADMIN_KEY` | Server-only Supabase secret or legacy service-role key for account deletion | Required for account deletion |
 | `SUPABASE_JOURNAL_BUCKET` | Name of the private bucket for journal images | `journal-images` |
 | `JWT_EXPIRATION_MS` | Token lifetime in milliseconds | `86400000` (24h) |
 | `CORS_ALLOWED_ORIGIN` | Origin allowed to call the API | `http://localhost:5173` |
@@ -90,6 +91,13 @@ apply [the token revocation migration](backend/database/migrations/001_revoke_as
 Run it as the Spring database role so that role owns the new table. If you use a separate
 migration role, ensure Spring can select, insert, and delete rows and bypass RLS on this table.
 Old Ascend tokens require a fresh Google sign-in after the rollout.
+
+For account deletion on an existing database, apply [the account deletion migration](backend/database/migrations/002_account_deletion.sql)
+as the Spring database role before deploying the backend. Configure `SUPABASE_ACCOUNT_ADMIN_KEY`
+for the same project as `SUPABASE_URL`. This setting leaves journal uploads paused when
+`SUPABASE_SERVICE_KEY` is unset. Existing users need one fresh Google sign-in to link their
+Supabase Auth ID before deleting their account. Use the original `UPLOADS_DIR` and journal
+bucket so the backend can remove existing photos.
 
 ```bash
 export DB_PASSWORD=your-local-postgres-password

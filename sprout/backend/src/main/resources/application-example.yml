@@ -10,4 +10,5 @@
 # CORS_ALLOWED_ORIGIN=http://localhost:5173
 # SUPABASE_URL=https://your-project.supabase.co
 # SUPABASE_SERVICE_KEY=your-server-only-supabase-secret-key
+# SUPABASE_ACCOUNT_ADMIN_KEY=your-server-only-supabase-secret-key
 # SUPABASE_JOURNAL_BUCKET=journal-images

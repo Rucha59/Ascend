@@ -4,6 +4,7 @@ import com.sprout.backend.dto.request.ResetChallengeRequest;
 import com.sprout.backend.dto.request.UpdateProfileRequest;
 import com.sprout.backend.dto.response.UserResponse;
 import com.sprout.backend.security.UserPrincipal;
+import com.sprout.backend.service.AccountDeletionService;
 import com.sprout.backend.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 public class UserController {
 
     private final UserService userService;
+    private final AccountDeletionService accountDeletionService;
 
     @GetMapping("/me")
     public ResponseEntity<UserResponse> me(@AuthenticationPrincipal UserPrincipal principal) {
@@ -38,7 +40,7 @@ public class UserController {
 
     @DeleteMapping("/me")
     public ResponseEntity<Void> deleteMe(@AuthenticationPrincipal UserPrincipal principal) {
-        userService.deleteAccount(principal);
+        accountDeletionService.deleteAccount(principal.getId());
         return ResponseEntity.noContent().build();
     }
 }

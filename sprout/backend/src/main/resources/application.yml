@@ -40,6 +40,7 @@ sprout:
   supabase:
     url: ${SUPABASE_URL}
     service-key: ${SUPABASE_SERVICE_KEY:}
+    account-admin-key: ${SUPABASE_ACCOUNT_ADMIN_KEY:}
     journal-bucket: ${SUPABASE_JOURNAL_BUCKET:journal-images}
   challenge:
     total-days: ${CHALLENGE_TOTAL_DAYS:75}

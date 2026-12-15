@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -105,8 +106,15 @@ public class AuthController {
                   ? value
                   : fallbackUsername;
 
-        RegisterOAuthRequest request =
-                new RegisterOAuthRequest(email, name, username);
+        UUID subject;
+        try {
+            if (jwt.getSubject() == null) throw new IllegalArgumentException();
+            subject = UUID.fromString(jwt.getSubject());
+        } catch (IllegalArgumentException ex) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid Supabase account ID");
+        }
+
+        RegisterOAuthRequest request = new RegisterOAuthRequest(subject, email, name, username);
 
         return ResponseEntity.ok(authService.registerOAuth(request));
     }

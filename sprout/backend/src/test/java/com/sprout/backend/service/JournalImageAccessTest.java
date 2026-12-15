@@ -5,6 +5,7 @@ import com.sprout.backend.entity.User;
 import com.sprout.backend.exception.ApiException;
 import com.sprout.backend.repository.JournalEntryRepository;
 import com.sprout.backend.repository.JournalImageRepository;
+import com.sprout.backend.repository.UserRepository;
 import com.sprout.backend.security.UserPrincipal;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -22,7 +23,8 @@ import static org.mockito.Mockito.when;
 class JournalImageAccessTest {
     private final JournalImageRepository images = mock(JournalImageRepository.class);
     private final JournalImageStorage storage = mock(JournalImageStorage.class);
-    private final JournalService journal = new JournalService(mock(JournalEntryRepository.class), images, storage);
+    private final JournalService journal = new JournalService(mock(JournalEntryRepository.class), images, storage,
+            mock(UserRepository.class));
     private final UserPrincipal owner = new UserPrincipal(User.builder().id(42L).build());
 
     @Test

@@ -13,6 +13,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.pattern.PathPattern;
+import org.springframework.web.util.pattern.PathPatternParser;
 
 import java.io.IOException;
 
@@ -21,6 +23,7 @@ import java.io.IOException;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     public static final String VERIFIED_TOKEN_ATTRIBUTE = "com.sprout.backend.verifiedAscendToken";
+    private static final PathPattern DELETE_ACCOUNT = PathPatternParser.defaultInstance.parse("/api/users/me");
 
     private final JwtService jwtService;
     private final UserRepository userRepository;
@@ -78,14 +81,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
-        userRepository.findById(token.userId()).ifPresent(user -> {
-            UserPrincipal principal = new UserPrincipal(user);
-            var authToken = UsernamePasswordAuthenticationToken.authenticated(
-                    principal, null, principal.getAuthorities());
-            authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-            SecurityContextHolder.getContext().setAuthentication(authToken);
-            request.setAttribute(VERIFIED_TOKEN_ATTRIBUTE, token);
-        });
+        userRepository.findById(token.userId())
+                .filter(user -> !user.isDeletionPending() ||
+                        ("DELETE".equals(request.getMethod()) && DELETE_ACCOUNT.matches(path)))
+                .ifPresent(user -> {
+                    UserPrincipal principal = new UserPrincipal(user);
+                    var authToken = UsernamePasswordAuthenticationToken.authenticated(
+                            principal, null, principal.getAuthorities());
+                    authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(authToken);
+                    request.setAttribute(VERIFIED_TOKEN_ATTRIBUTE, token);
+                });
         filterChain.doFilter(request, response);
     }
 }

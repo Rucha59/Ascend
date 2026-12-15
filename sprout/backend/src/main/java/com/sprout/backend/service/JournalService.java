@@ -10,6 +10,7 @@ import com.sprout.backend.entity.User;
 import com.sprout.backend.exception.ApiException;
 import com.sprout.backend.repository.JournalEntryRepository;
 import com.sprout.backend.repository.JournalImageRepository;
+import com.sprout.backend.repository.UserRepository;
 import com.sprout.backend.security.UserPrincipal;
 import com.sprout.backend.util.ChallengeDayCalculator;
 import lombok.RequiredArgsConstructor;
@@ -54,6 +55,7 @@ public class JournalService {
     private final JournalEntryRepository journalEntryRepository;
     private final JournalImageRepository journalImageRepository;
     private final JournalImageStorage imageStorage;
+    private final UserRepository userRepository;
 
     @Value("${sprout.uploads.dir:./uploads}")
     private String uploadsDir;
@@ -87,6 +89,8 @@ public class JournalService {
 
     @Transactional
     public JournalImageResponse uploadImage(UserPrincipal principal, LocalDate date, MultipartFile file) {
+        User user = userRepository.lockById(principal.getId()).filter(account -> !account.isDeletionPending())
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Account is unavailable."));
         if (file == null || file.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "No file was uploaded");
         }
@@ -101,7 +105,7 @@ public class JournalService {
         JournalEntry entry = journalEntryRepository
                 .findByUserIdAndEntryDate(principal.getId(), date)
                 .orElseGet(() -> journalEntryRepository.save(JournalEntry.builder()
-                        .user(principal.getUser())
+                        .user(user)
                         .entryDate(date)
                         .build()));
 
